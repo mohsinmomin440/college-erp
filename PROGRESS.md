@@ -7,7 +7,9 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
 - [x] Phase 1 — Auth, Roles, Accounts, Academic Setup (2026-12-11)
   - [x] 1A — Auth, Roles, Accounts (2026-12-11)
   - [x] 1B — Academic Setup (years, departments CRUD, courses, semesters, subjects, divisions, batches, periods, rooms, grade scale, holidays, subject allocation, clone year) (2026-12-11)
-- [ ] Phase 2 — Students & Admissions
+- [x] Phase 2 — Students & Admissions (2026-12-11)
+  - [x] 2A — public admission form, review, approval (accounts, enrollment no., parent link), students list/profile/add/edit (2026-12-11)
+  - [x] 2B — student import, promotion (preview → run), ID card PDF (2026-12-11)
 - [ ] Phase 3 — Timetable, Attendance, Leave
 - [ ] Phase 4 — Fees & Payments
 - [ ] Phase 5 — Exams, Marks, Results, Marksheets, Certificates
@@ -16,7 +18,11 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 1 done (1A + 1B). Next: Phase 2 — Students & Admissions, not started.
+Phase 2 done. Next: Phase 3 — Timetable, Attendance, Leave, not started.
+Phase 2 acceptance: approving an admission creates exactly one student + user + parent link and a
+second approval is a no-op; siblings share one parent login; division capacity is enforced on every
+path; bulk import reports row errors (all-or-nothing and partial); promotion dry run changes nothing,
+the real run is idempotent and detained students stay (`tests/Feature/Students`).
 Phase 1 acceptance: invite → set password → faculty dashboard (1A tests); HOD limited to own
 department (staff + allocations); deleting used entities blocked (1B); IDOR tests for staff and
 subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases 3–4.
@@ -54,9 +60,18 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - **UI** (`/academic`, routes `academic.*`): hub with counts; list + modal form pages for years (Set current), departments, courses, semesters, subjects, divisions (→ batches), batches, subject allocation, periods, rooms, grade scale (gap warnings), holidays; Clone year page (preview → clone). Base classes `Livewire\Academic\MasterDataTable` + `Forms\MasterDataForm`. Lists of divisions/batches/allocations/holidays open on the year in view (`AcademicContext`).
 - **Seeders:** `GradeScaleSeeder` (all envs, empty table only), `PeriodSeeder` + `AcademicDemoSeeder` (non-production, idempotent). Factories for every new model.
 
+## Phase 2 — what exists
+- **Tables:** `uploads` (private files, polymorphic owner), `admissions`, `admission_documents`, `students` (soft deletes, never deleted from the UI), `student_enrollments` (history; unique student+year+semester), `student_batches`; `guardian_student` got its FK.
+- **Enums:** `AdmissionStatus`, `StudentStatus`, `StudentCategory`, `Gender`, `DocumentType`, `DocumentStatus`, `EnrollmentStatus` (+ `Enums\Concerns\HasOptions`).
+- **Logic:** `Services\Students\StudentProvisioningService` (the one way a student is created), `DivisionSeatService`, `GuardianService` (link by phone), `AdmissionReviewService`, `StudentService` (edit, change division, drop/re-admit); `Actions\Students\SubmitAdmissionAction`, `ApproveAdmissionAction`, `PromoteStudentsAction`; `Services\Core\UploadService`, `Services\Core\PdfService`; event `StudentAdmitted` → `SendStudentInvites`; `Imports\StudentImport`; DTOs `StudentData`, `GuardianData`, `PromotionResult`.
+- **Access:** `AdmissionPolicy` (`admissions.approve`), `StudentPolicy` (`students.view` scoped by `Student::scopeVisibleTo`, `students.manage` for writes).
+- **UI:** public `/apply`; `/admissions` (list, review page with document verify/reject, approve into a division); `/students` (list, add, profile with academic history + guardians + division/status actions, edit, import, promote, ID card PDF, photo), `/students/me`. Shared `Livewire\Base\BaseImportPage` (staff import moved onto it).
+- **Seeders:** `StudentDemoSeeder` (non-production): 8 students in BCA Sem 1 · A, `student@demo.test` + `parent@demo.test` (Password@123), 3 applications to review. Factories: `Student`, `Guardian`, `Admission`.
+
 ## Log
 <!-- YYYY-MM-DD — phase/task — what was done — tests status -->
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
 - 2026-12-11 — Phase 1A — auth, roles, staff accounts, role UI, dashboards — lint ✅, Larastan ✅ (0 errors), Pest ✅ 181 tests / 652 assertions. Local dev DB was rebuilt with `migrate:fresh --seed` (users migration changed).
 - 2026-12-11 — Phase 1B — academic setup (years, departments, courses, semesters, subjects, divisions, batches, allocations, periods, rooms, grade scale, holidays, clone year) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 288 tests / 1071 assertions. Dev DB migrated (`php artisan migrate`) and seeded with GradeScale/Period/AcademicDemo seeders.
 - 2026-12-11 — Repo — code pushed to github.com/mohsinmomin440/college-erp (`main`); first GitHub Actions CI run ✅ (lint, Larastan, tests with coverage ≥ 80%).
+- 2026-12-11 — Phase 2 — students & admissions (public form, review, approval, students CRUD/profile, import, promotion, ID card) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 339 tests / 1347 assertions. Dev DB migrated and seeded with StudentDemoSeeder. Branch `phase-2-students`.

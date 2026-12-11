@@ -6,14 +6,17 @@ namespace App\Models;
 
 use App\Enums\GuardianRelation;
 use App\Models\Concerns\HasAuditTrail;
+use Database\Factories\GuardianFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Parent / guardian (roadmap 6.3). Linked to students through guardian_student;
- * that relation is added in Phase 2 together with the Student model.
+ * Parent / guardian (roadmap 6.3), keyed by phone: siblings share one guardian
+ * (and one parent login) through guardian_student.
  *
  * @property int $id
  * @property int|null $user_id
@@ -26,7 +29,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['user_id', 'name', 'relation', 'phone', 'email', 'occupation'])]
 class Guardian extends Model
 {
-    use HasAuditTrail, SoftDeletes;
+    /** @use HasFactory<GuardianFactory> */
+    use HasAuditTrail, HasFactory, SoftDeletes;
 
     protected function casts(): array
     {
@@ -37,5 +41,11 @@ class Guardian extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsToMany<Student, $this> */
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class)->withPivot('is_primary')->withTimestamps();
     }
 }
