@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\RoleName;
 use App\Models\User;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\Gate;
@@ -43,8 +44,8 @@ it('shows role-limited items only to the active role', function () {
     seedRoles();
     fakeNavigation([['label' => 'My Children', 'route' => 'nav.test', 'permission' => null, 'roles' => ['parent']]]);
 
-    expect(navLabels(userWithRole(App\Enums\RoleName::Parent)))->toContain('My Children')
-        ->and(navLabels(userWithRole(App\Enums\RoleName::Admin)))->not->toContain('My Children')
+    expect(navLabels(userWithRole(RoleName::Parent)))->toContain('My Children')
+        ->and(navLabels(userWithRole(RoleName::Admin)))->not->toContain('My Children')
         ->and(navLabels(null))->not->toContain('My Children');
 });
 
