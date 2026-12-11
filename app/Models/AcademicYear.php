@@ -65,6 +65,9 @@ class AcademicYear extends Model implements HasDependents
             'divisions' => $this->divisions(),
             'subject allocations' => $this->subjectAllocations(),
             'holidays' => $this->holidays(),
+            'admissions' => $this->hasMany(Admission::class),
+            'students' => $this->hasMany(Student::class)->withTrashed(),
+            'enrollment records' => $this->hasMany(StudentEnrollment::class),
         ];
     }
 

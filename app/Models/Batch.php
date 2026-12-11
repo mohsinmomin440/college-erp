@@ -12,11 +12,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Practical sub-group of a division. Student membership (student_batches)
- * arrives with students in Phase 2.
+ * Practical sub-group of a division; students join through student_batches.
  *
  * @property int $id
  * @property int $division_id
@@ -49,7 +49,16 @@ class Batch extends Model implements HasDependents
 
     public function dependents(): array
     {
-        return ['subject allocations' => $this->allocations()];
+        return [
+            'subject allocations' => $this->allocations(),
+            'students' => $this->students(),
+        ];
+    }
+
+    /** @return BelongsToMany<Student, $this> */
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'student_batches')->withTimestamps();
     }
 
     public function displayName(): string

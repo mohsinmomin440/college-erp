@@ -65,6 +65,11 @@ final class Navigation
             return false;
         }
 
+        // Optional `roles`: only for these active roles (e.g. "My children" for parents).
+        if (isset($item['roles']) && (! $user instanceof User || ! in_array(app(ActiveRole::class)->name($user), (array) $item['roles'], true))) {
+            return false;
+        }
+
         $permission = $item['permission'] ?? null;
 
         if ($permission === null) {

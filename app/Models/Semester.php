@@ -56,6 +56,8 @@ class Semester extends Model implements HasDependents
         return [
             'subjects' => $this->subjects(),
             'divisions' => $this->divisions(),
+            'students' => $this->hasMany(Student::class, 'current_semester_id')->withTrashed(),
+            'enrollment records' => $this->hasMany(StudentEnrollment::class),
         ];
     }
 

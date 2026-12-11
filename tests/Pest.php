@@ -2,13 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Enums\RoleName;
+use App\Models\AcademicYear;
+use App\Models\Admission;
+use App\Models\AdmissionDocument;
+use App\Models\Course;
 use App\Models\Department;
+use App\Models\Division;
 use App\Models\Faculty;
 use App\Models\StaffProfile;
+use App\Models\Upload;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -60,4 +69,36 @@ function hodOf(Department $department): User
     $department->forceFill(['hod_faculty_id' => $user->faculty()->value('id')])->save();
 
     return $user->fresh();
+}
+
+/*
+| Helpers for student/admission tests.
+*/
+
+/** A current academic year 2026-27 with course BCA (6 semesters) and division A of semester 1. */
+function admissionSetup(int $capacity = 60): object
+{
+    $year = AcademicYear::factory()->startingIn(2026)->current()->create();
+    $department = Department::factory()->create(['code' => 'CS']);
+    $course = Course::factory()->withSemesters()->create(['department_id' => $department->id, 'code' => 'BCA']);
+    $semester = $course->semesters()->where('number', 1)->firstOrFail();
+    $division = Division::factory()->create(['semester_id' => $semester->id, 'academic_year_id' => $year->id, 'name' => 'A', 'capacity' => $capacity]);
+
+    return (object) compact('year', 'department', 'course', 'semester', 'division');
+}
+
+/** An application with a photo and a marksheet, documents verified unless told otherwise. */
+function applicationFor(object $setup, array $attributes = [], DocumentStatus $documents = DocumentStatus::Verified): Admission
+{
+    $admission = Admission::factory()->create(['academic_year_id' => $setup->year->id, 'course_id' => $setup->course->id, ...$attributes]);
+
+    foreach ([DocumentType::Photo, DocumentType::Marksheet] as $type) {
+        $upload = Upload::query()->create([
+            'disk' => 'local', 'path' => 'admissions/'.$admission->id.'/'.Str::random(20).'.png', 'original_name' => $type->value.'.png',
+            'mime' => 'image/png', 'size' => 100, 'uploadable_type' => $admission->getMorphClass(), 'uploadable_id' => $admission->id,
+        ]);
+        AdmissionDocument::query()->create(['admission_id' => $admission->id, 'type' => $type, 'upload_id' => $upload->id, 'status' => $documents]);
+    }
+
+    return $admission;
 }

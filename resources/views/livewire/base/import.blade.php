@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-ui.card title="Upload file" description="Excel (.xlsx) or CSV with a heading row. Every imported person gets an invitation email.">
+    <x-ui.card title="Upload file" :description="$description">
         <form wire:submit="import" class="space-y-4" novalidate>
             <x-form.file name="file" label="File" wire:model="file" accept=".xlsx,.csv" required :hint="'Max '.config('erp.import.max_rows').' rows.'" />
             <x-form.select name="mode" label="If some rows are invalid" :options="$modes" :placeholder="null" wire:model="mode" />
@@ -8,7 +8,7 @@
                 Dry run (check the file, save nothing)
             </label>
             <div class="flex justify-end gap-2">
-                <x-ui.button variant="secondary" :href="route('staff.index')" wire:navigate>Back</x-ui.button>
+                <x-ui.button variant="secondary" :href="route($backRoute)" wire:navigate>Back</x-ui.button>
                 <x-ui.button type="submit" loading="import">{{ $dryRun ? 'Check file' : 'Import' }}</x-ui.button>
             </div>
         </form>
@@ -18,9 +18,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-300">Heading row (in this order is easiest):</p>
         <code class="mt-2 block overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-800">{{ implode(', ', $headings) }}</code>
         <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-            <li><strong>type</strong>: faculty, accountant or admin (only the types you may create).</li>
-            <li><strong>department_code</strong>: required for faculty (e.g. CS).</li>
-            <li><strong>joining_date</strong>: DD-MM-YYYY or YYYY-MM-DD.</li>
+            @foreach ($notes as $note)<li>{!! $note !!}</li>@endforeach
         </ul>
     </x-ui.card>
 

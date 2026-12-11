@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
         $this->call([RolePermissionSeeder::class, GradeScaleSeeder::class]);
 
         if (! app()->isProduction()) {
-            $this->call([DemoUserSeeder::class, PeriodSeeder::class, AcademicDemoSeeder::class]);
+            $this->call([DemoUserSeeder::class, PeriodSeeder::class, AcademicDemoSeeder::class, StudentDemoSeeder::class]);
         }
     }
 }

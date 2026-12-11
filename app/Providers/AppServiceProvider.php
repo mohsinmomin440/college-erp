@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\AcademicYear;
+use App\Models\Admission;
 use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Department;
@@ -14,11 +15,14 @@ use App\Models\Holiday;
 use App\Models\Period;
 use App\Models\Room;
 use App\Models\Semester;
+use App\Models\Student;
 use App\Models\Subject;
 use App\Models\SubjectAllocation;
 use App\Models\User;
 use App\Policies\AcademicPolicy;
+use App\Policies\AdmissionPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\StudentPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Core\NumberSequenceService;
 use App\Services\Core\SettingsService;
@@ -61,6 +65,8 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Admission::class, AdmissionPolicy::class);
+        Gate::policy(Student::class, StudentPolicy::class);
 
         foreach ([AcademicYear::class, Department::class, Course::class, Semester::class, Subject::class, Division::class, Batch::class,
             SubjectAllocation::class, Period::class, Room::class, GradeScale::class, Holiday::class] as $model) {
