@@ -88,6 +88,18 @@ class User extends Authenticatable implements VisibleTo
         return $this->hasOne(Faculty::class);
     }
 
+    /** @return HasOne<Student, $this> */
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    /** @return HasOne<Guardian, $this> */
+    public function guardian(): HasOne
+    {
+        return $this->hasOne(Guardian::class);
+    }
+
     /** @return HasOne<StaffProfile, $this> */
     public function staffProfile(): HasOne
     {

@@ -8,10 +8,8 @@ use App\DTOs\StaffData;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\Accounts\UserProvisioningService;
+use App\Support\ImportDate;
 use App\Support\Validation\StaffRules;
-use Illuminate\Support\Carbon;
-use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
-use Throwable;
 
 /**
  * Staff Excel/CSV import. Columns: name, email, phone, type, department_code,
@@ -60,7 +58,7 @@ final class StaffImport extends BaseImport
         $code = mb_strtolower(trim((string) ($row['department_code'] ?? '')));
         $row['department_id'] = $code === '' ? null : ($this->departmentIds()[$code] ?? 'unknown:'.$code);
 
-        $row['joining_date'] = $this->parseDate($row['joining_date'] ?? null);
+        $row['joining_date'] = ImportDate::normalize($row['joining_date'] ?? null);
 
         return $row;
     }
@@ -81,30 +79,5 @@ final class StaffImport extends BaseImport
         return $this->departments ??= Department::query()->where('is_active', true)->pluck('id', 'code')
             ->mapWithKeys(fn (int $id, string $code): array => [mb_strtolower($code) => $id])
             ->all();
-    }
-
-    private function parseDate(mixed $value): mixed
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        try {
-            if (is_numeric($value)) {
-                return Carbon::instance(ExcelDate::excelToDateTimeObject((float) $value))->toDateString();
-            }
-
-            foreach (['d-m-Y', 'd/m/Y', 'Y-m-d'] as $format) {
-                $date = Carbon::createFromFormat('!'.$format, (string) $value);
-
-                if ($date !== null && $date->format($format) === (string) $value) {
-                    return $date->toDateString();
-                }
-            }
-        } catch (Throwable) {
-            // fall through: let validation report the bad date
-        }
-
-        return $value;
     }
 }

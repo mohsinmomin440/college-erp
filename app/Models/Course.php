@@ -70,6 +70,8 @@ class Course extends Model implements HasDependents
         return [
             'subjects' => $this->subjects(),
             'divisions' => $this->divisions(),
+            'students' => $this->hasMany(Student::class)->withTrashed(),
+            'admissions' => $this->hasMany(Admission::class),
         ];
     }
 

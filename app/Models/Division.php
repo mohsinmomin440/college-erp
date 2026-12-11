@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Contracts\HasDependents;
+use App\Enums\StudentStatus;
 use App\Models\Concerns\HasAuditTrail;
 use App\Models\Concerns\IsMasterData;
 use Database\Factories\DivisionFactory;
@@ -69,10 +70,32 @@ class Division extends Model implements HasDependents
         return $this->hasMany(SubjectAllocation::class);
     }
 
+    /** @return HasMany<Student, $this> */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
+
+    /** @return HasMany<StudentEnrollment, $this> */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class);
+    }
+
+    /** Seats in use: active students placed in this division. */
+    public function seatsTaken(): int
+    {
+        return $this->students()->where('status', StudentStatus::Active)->count();
+    }
+
     /** Batches are pure children; their allocations are division allocations too. */
     public function dependents(): array
     {
-        return ['subject allocations' => $this->allocations()];
+        return [
+            'subject allocations' => $this->allocations(),
+            'students' => $this->students()->withTrashed(),
+            'enrollment records' => $this->enrollments(),
+        ];
     }
 
     public function displayName(): string
