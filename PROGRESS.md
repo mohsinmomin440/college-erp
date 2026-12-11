@@ -1,0 +1,61 @@
+# PROGRESS
+
+Detail: `docs/roadmap/14-phases.md`. Update after every task.
+
+## Phases
+- [x] Phase 0 — Foundation (2026-12-11; CI not run yet: no git remote)
+- [x] Phase 1 — Auth, Roles, Accounts, Academic Setup (2026-12-11; CI not run yet: no git repository)
+  - [x] 1A — Auth, Roles, Accounts (2026-12-11)
+  - [x] 1B — Academic Setup (years, departments CRUD, courses, semesters, subjects, divisions, batches, periods, rooms, grade scale, holidays, subject allocation, clone year) (2026-12-11)
+- [ ] Phase 2 — Students & Admissions
+- [ ] Phase 3 — Timetable, Attendance, Leave
+- [ ] Phase 4 — Fees & Payments
+- [ ] Phase 5 — Exams, Marks, Results, Marksheets, Certificates
+- [ ] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics
+- [ ] Phase 7 — API, Hardening, Docs, Polish
+- [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
+
+## Current phase
+Phase 1 done (1A + 1B). Next: Phase 2 — Students & Admissions, not started.
+Phase 1 acceptance: invite → set password → faculty dashboard (1A tests); HOD limited to own
+department (staff + allocations); deleting used entities blocked (1B); IDOR tests for staff and
+subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases 3–4.
+
+## Phase 0 — what exists
+- Laravel 13, Livewire 4, Tailwind 4 (Vite), MySQL `college_erp` / tests on `college_erp_test`; cache/queue/session = database.
+- Packages: dompdf, maatwebsite/excel, razorpay, simple-qrcode, sanctum, spatie permission + activitylog; dev: Pest 5 (+laravel, +livewire), Larastan, Debugbar.
+- Tooling: `composer lint` (Pint, strict types), `composer analyse` (Larastan level 6), `composer test`; `.github/workflows/ci.yml` + `.env.ci`.
+- Core: `App\Support\Money` + `App\Casts\MoneyCast`, `Services\Core\NumberSequenceService` (row-locked), `Services\Core\SettingsService` + `setting()` helper, `Support\AcademicContext`, `Support\Toast` + `ToastType` enum, `Support\Navigation`.
+- Config: `config/erp.php` (Appendix B + formats/ui/academic), `config/navigation.php`.
+- Tables: `settings`, `number_sequences` (+ permission, activity_log, personal_access_tokens).
+- UI: `layouts::app` (sidebar, topbar, dark mode, mobile slide-over); components `x-ui.button/card/badge/stat-card/empty-state/table/modal/confirm/toast`, `x-form.input/select/textarea/date/file`, `x-layout.sidebar`.
+- Livewire base: `Livewire\Base\BaseDataTable` (+ `Table\Column`, `Table\Filter`), `Livewire\Base\BaseForm`; reference examples in `Livewire\Dev\DemoTable` / `DemoForm`.
+- `/dev/ui` (local/testing only, now behind login) renders every component.
+- `Model::preventLazyLoading()` outside production.
+
+## Phase 1A — what exists
+- **Tables:** `users` (login_id, phone, status, must_change_password, 2FA secret/recovery codes (encrypted), invite_token hash, last_login_*, soft deletes), `password_histories`, `departments` (minimal; CRUD in 1B), `faculties`, `staff_profiles`, `guardians`, `guardian_student` (FK to students added in Phase 2).
+- **Enums:** `UserStatus`, `RoleName`, `StaffType`, `EmploymentStatus`, `GuardianRelation`, `ImportMode`.
+- **Auth** (controllers in `Http/Controllers/Auth`, logic in `Services/Auth`): login by login_id or email (`LoginService`: 5/min per login+IP, 15-min lockout after 10 failures, generic message for unknown/invited/inactive/suspended), logout, forgot/reset (`PasswordResetService`, active accounts only), invite set-password (`InviteService`: signed 48h link, single-use hashed token, resend invalidates), change password (`PasswordService`: last 3 + current blocked, other sessions revoked), TOTP 2FA (`TwoFactorService`: QR, encrypted secret, 8 recovery codes, replay guard; challenge at login).
+- **Middleware group `portal`:** auth → AuthenticateSession → `active` (EnsureActiveUser) → `password.changed` → `2fa` (mandatory for super-admin/admin/accountant). Spatie `role`/`permission` aliases.
+- **Roles:** `PermissionMatrix` (5.4) → `RolePermissionSeeder` (idempotent); `php artisan erp:create-super-admin`; permission cache 5 min + flushed on change.
+- **Accounts:** `UserProvisioningService::createStaff()/updateStaff()` (EMP-{YY}-{0001}), `StaffInvited` (after commit) → `SendInviteMail` → `StaffInviteNotification` (queued, no password), `AccountService` (deactivate/reactivate/resend invite/send reset link), `AssignHodAction`, `RoleService` (custom roles, system-role locks, last super admin guard, audit).
+- **Scoping:** `Contracts\VisibleTo` + `User::scopeVisibleTo()`; `StaffScope` (who may create/manage which staff); `UserPolicy`, `RolePolicy`; shared rules `Support\Validation\StaffRules`.
+- **Import:** `Services\Core\BulkImportService` + `Imports\BaseImport` (row errors, in-file duplicates, dry-run, all-or-nothing/partial) → `Imports\StaffImport`.
+- **UI:** guest layout + login/2FA/forgot/reset/set-password pages; Account security/password/2FA pages; user menu with role switcher (`Support\ActiveRole`, drives sidebar + dashboard); Livewire `Staff\StaffIndex/Create/Edit/Show/Import`, `Admin\Roles\RoleIndex/RoleEdit/UserRoles`; skeleton dashboards per role (`/admin|hod|faculty|accountant|student|parent/dashboard`).
+- **Audit:** `HasAuditTrail` trait (spatie activitylog, secrets excluded) on users/faculties/staff/guardians/departments; auth events in log `auth`.
+- **Demo logins** (`php artisan migrate:fresh --seed`, non-production only), password `Password@123`: superadmin@demo.test, admin@demo.test, accountant@demo.test (these three set up 2FA at first login), hod@demo.test (HOD of CS), faculty@demo.test.
+
+## Phase 1B — what exists
+- **Tables:** `academic_years` (unique generated `current_marker` = one current year), `courses`, `semesters` (cascade with course), `subjects`, `divisions`, `batches` (cascade with division), `subject_allocations` (unique year+subject+division+`batch_key`), `periods`, `rooms`, `grade_scales`, `holidays`; `departments` gained `is_active` and lost `deleted_at`. All master data has `is_active` except grade bands and holidays.
+- **Enums:** `SubjectType`, `RoomType`, `HolidayType`.
+- **Logic:** `Services\Academic\MasterDataService` (save, delete-only-when-unused with "in use by N records", activate/deactivate; `Contracts\HasDependents` + `Models\Concerns\IsMasterData`), `AcademicYearService::setCurrent()` (+ `changeBlockers()` hook for Phase 3), `CourseService` (semesters follow `total_semesters`), `SubjectAllocationService` (consistency + duplicate → domain error), `GradeScaleService` (gaps, defaults from config), `Actions\Academic\CloneYearAction` (dry run, idempotent), `Rules\NoOverlappingRange` (years, periods, grade bands).
+- **Access:** `Policies\AcademicPolicy` for all academic models (`academic.manage` writes, `academic.view` reads); `SubjectAllocation::scopeVisibleTo()` (admin all, HOD dept, faculty own).
+- **UI** (`/academic`, routes `academic.*`): hub with counts; list + modal form pages for years (Set current), departments, courses, semesters, subjects, divisions (→ batches), batches, subject allocation, periods, rooms, grade scale (gap warnings), holidays; Clone year page (preview → clone). Base classes `Livewire\Academic\MasterDataTable` + `Forms\MasterDataForm`. Lists of divisions/batches/allocations/holidays open on the year in view (`AcademicContext`).
+- **Seeders:** `GradeScaleSeeder` (all envs, empty table only), `PeriodSeeder` + `AcademicDemoSeeder` (non-production, idempotent). Factories for every new model.
+
+## Log
+<!-- YYYY-MM-DD — phase/task — what was done — tests status -->
+- 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
+- 2026-12-11 — Phase 1A — auth, roles, staff accounts, role UI, dashboards — lint ✅, Larastan ✅ (0 errors), Pest ✅ 181 tests / 652 assertions. Local dev DB was rebuilt with `migrate:fresh --seed` (users migration changed).
+- 2026-12-11 — Phase 1B — academic setup (years, departments, courses, semesters, subjects, divisions, batches, allocations, periods, rooms, grade scale, holidays, clone year) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 288 tests / 1071 assertions. Dev DB migrated (`php artisan migrate`) and seeded with GradeScale/Period/AcademicDemo seeders.

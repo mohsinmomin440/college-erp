@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Policies;
+
+use App\Models\SubjectAllocation;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Academic Setup (roadmap 5.4): Admin/Super Admin manage (academic.manage);
+ * HOD and Faculty view (academic.view). Subject allocations are additionally
+ * scoped with visibleTo (roadmap 5.5). Registered for every academic model.
+ */
+final class AcademicPolicy
+{
+    public function viewAny(User $actor): bool
+    {
+        return $actor->canAny(['academic.view', 'academic.manage']);
+    }
+
+    public function view(User $actor, Model $record): bool
+    {
+        if (! $this->viewAny($actor)) {
+            return false;
+        }
+
+        return ! $record instanceof SubjectAllocation
+            || SubjectAllocation::query()->visibleTo($actor)->whereKey($record->getKey())->exists();
+    }
+
+    /** Class-level actions: create, "set current", clone year. */
+    public function manage(User $actor): bool
+    {
+        return $actor->can('academic.manage');
+    }
+
+    public function create(User $actor): bool
+    {
+        return $this->manage($actor);
+    }
+
+    public function update(User $actor, Model $record): bool
+    {
+        return $this->manage($actor);
+    }
+
+    public function delete(User $actor, Model $record): bool
+    {
+        return $this->manage($actor);
+    }
+}
