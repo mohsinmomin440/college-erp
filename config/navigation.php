@@ -51,7 +51,10 @@ return [
     [
         'group' => 'Finance',
         'items' => [
-            ['label' => 'Fees', 'route' => 'fees.index', 'icon' => 'currency-rupee', 'permission' => 'fees.view'],
+            ['label' => 'Fees', 'route' => 'fees.index', 'icon' => 'currency-rupee', 'permission' => 'fees.view', 'match' => ['fees.index', 'fees.invoices', 'fees.student', 'fees.pay']],
+            ['label' => 'Fee Structures', 'route' => 'fees.structures', 'icon' => 'clipboard', 'permission' => 'fees.structure.view', 'match' => ['fees.structures*', 'fees.heads']],
+            ['label' => 'Fee Approvals', 'route' => 'fees.approvals', 'icon' => 'inbox', 'permission' => 'fees.refund.approve'],
+            ['label' => 'Fee Reports', 'route' => 'fees.reports', 'icon' => 'chart-bar', 'permission' => 'fees.collect'],
         ],
     ],
     [

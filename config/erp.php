@@ -31,6 +31,7 @@ return [
         'grace_days' => 3,
         'max_fine_paise' => 500000,
         'reminder_days_before' => 3,
+        'online_expiry_minutes' => 30,   // abandoned online orders are closed after this
     ],
 
     'exams' => [

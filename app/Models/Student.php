@@ -116,6 +116,12 @@ class Student extends Model implements VisibleTo
         return $this->hasMany(StudentEnrollment::class);
     }
 
+    /** @return HasMany<StudentFee, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(StudentFee::class);
+    }
+
     /** @return BelongsToMany<Guardian, $this> */
     public function guardians(): BelongsToMany
     {
