@@ -10,7 +10,10 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
 - [x] Phase 2 — Students & Admissions (2026-12-11)
   - [x] 2A — public admission form, review, approval (accounts, enrollment no., parent link), students list/profile/add/edit (2026-12-11)
   - [x] 2B — student import, promotion (preview → run), ID card PDF (2026-12-11)
-- [ ] Phase 3 — Timetable, Attendance, Leave
+- [x] Phase 3 — Timetable, Attendance, Leave (2026-12-11)
+  - [x] 3A — timetable builder with conflict engine, faculty/room/division/student views, workload (2026-12-11)
+  - [x] 3B — attendance marking, lock + override, substitution, QR, AttendanceCalculator, reports (2026-12-11)
+  - [x] 3C — student leave workflow, shortage alert job, in-app notifications (2026-12-11)
 - [ ] Phase 4 — Fees & Payments
 - [ ] Phase 5 — Exams, Marks, Results, Marksheets, Certificates
 - [ ] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics
@@ -18,7 +21,9 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 2 done. Next: Phase 3 — Timetable, Attendance, Leave, not started.
+Phase 3 done. Next: Phase 4 — Fees & Payments, not started.
+Phase 3 acceptance: mandatory tests 1–4 and 9 pass (`tests/Feature/Attendance`, `tests/Feature/Timetable`,
+`tests/Unit/Attendance`); the shortage alert fires once per 7 days; the QR token expires after 60 s.
 Phase 2 acceptance: approving an admission creates exactly one student + user + parent link and a
 second approval is a no-op; siblings share one parent login; division capacity is enforced on every
 path; bulk import reports row errors (all-or-nothing and partial); promotion dry run changes nothing,
@@ -68,6 +73,14 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - **UI:** public `/apply`; `/admissions` (list, review page with document verify/reject, approve into a division); `/students` (list, add, profile with academic history + guardians + division/status actions, edit, import, promote, ID card PDF, photo), `/students/me`. Shared `Livewire\Base\BaseImportPage` (staff import moved onto it).
 - **Seeders:** `StudentDemoSeeder` (non-production): 8 students in BCA Sem 1 · A, `student@demo.test` + `parent@demo.test` (Password@123), 3 applications to review. Factories: `Student`, `Guardian`, `Admission`.
 
+## Phase 3 — what exists
+- **Tables:** `timetable_entries` (unique faculty and room per slot + effective_from), `attendance_sessions` (unique allocation+division+`batch_key`+date+period; `submitted_at`, `locked_at`), `attendance_records` (unique session+student, `via_qr`), `attendance_overrides`, `leave_requests`, `attendance_alert_logs`, `notifications`.
+- **Enums:** `AttendanceStatus`, `SessionStatus`, `LeaveStatus`, `LeaveType`, `Weekday`.
+- **Logic:** `Services\Timetable\TimetableService` (conflict engine, faculty reassignment, grids); `Services\Attendance\AttendanceService` (lectures of the day, open, roster, defaults, submit, override, lock), `SubstitutionService`, `QrAttendanceService`, `AttendanceCalculator`, `AttendanceReportService` (student, division sheet, shortages, compliance), `LeaveService`; `Actions\Attendance\ApplyLeaveToAttendanceAction`; `Jobs\CheckAttendanceShortageJob` (18:00) and `attendance:lock` (01:00) in `routes/console.php`; event `LeaveDecided` → `NotifyLeaveDecision`; notifications `LeaveDecidedNotification`, `AttendanceShortageNotification`.
+- **Access:** `TimetablePolicy` (build: Admin all, HOD department), `AttendanceSessionPolicy` (mark: allocated faculty or substitute; override: Admin, HOD department), `AttendanceSession::scopeVisibleTo`; leave approvers by department in `LeaveService::canDecide`.
+- **UI:** `/timetable` (builder), `/timetable/{faculty|room|division|student}/{id}`, `/timetable/me`; `/attendance` (today's lectures + extra lecture), `/attendance/sessions` and `/attendance/sessions/{id}` (roll, bulk actions, QR, override), `/attendance/scan`, `/attendance/students/{id}`, `/attendance/me`, `/attendance/substitutions`, `/attendance/reports` (division sheet, shortage list, compliance); `/leave`, `/leave/approvals`; `/notifications`. Student profile links to attendance and timetable.
+- **Seeders:** `AttendanceDemoSeeder` (non-production): 12 lectures for BCA Sem 1 · A, two weeks of submitted attendance, one pending leave of the demo student.
+
 ## Log
 <!-- YYYY-MM-DD — phase/task — what was done — tests status -->
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
@@ -75,3 +88,4 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-11 — Phase 1B — academic setup (years, departments, courses, semesters, subjects, divisions, batches, allocations, periods, rooms, grade scale, holidays, clone year) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 288 tests / 1071 assertions. Dev DB migrated (`php artisan migrate`) and seeded with GradeScale/Period/AcademicDemo seeders.
 - 2026-12-11 — Repo — code pushed to github.com/mohsinmomin440/college-erp (`main`); first GitHub Actions CI run ✅ (lint, Larastan, tests with coverage ≥ 80%).
 - 2026-12-11 — Phase 2 — students & admissions (public form, review, approval, students CRUD/profile, import, promotion, ID card) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 339 tests / 1347 assertions. Dev DB migrated and seeded with StudentDemoSeeder. Branch `phase-2-students`.
+- 2026-12-11 — Phase 3 — timetable, attendance (marking, lock\/override, substitution, QR, reports), leave, shortage alerts, in-app notifications — lint ✅, Larastan ✅ (0 errors), Pest ✅ 402 tests / 1643 assertions. Branch `phase-3-attendance`. Note: the dev DB `college_erp` was wiped by mistake (`migrate:fresh --env=testing` — there is no .env.testing) and reseeded with the demo data.

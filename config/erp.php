@@ -21,6 +21,9 @@ return [
         'late_counts_as_present' => true,
         'alert_cooldown_days' => 7,
         'qr_token_ttl_seconds' => 60,
+        // Not in roadmap Appendix B (see DECISIONS, Phase 3):
+        'allow_sunday' => false,          // mark attendance on Sundays
+        'qr_window_minutes' => 15,        // QR scans accepted from this long before the period starts until this long after it ends
     ],
 
     'fees' => [

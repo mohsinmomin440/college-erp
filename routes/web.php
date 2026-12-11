@@ -20,6 +20,8 @@ Route::middleware('portal')->group(function (): void {
     require __DIR__.'/web/academic.php';
     require __DIR__.'/web/staff.php';
     require __DIR__.'/web/students.php';
+    require __DIR__.'/web/timetable.php';
+    require __DIR__.'/web/attendance.php';
     require __DIR__.'/web/hod.php';
     require __DIR__.'/web/faculty.php';
     require __DIR__.'/web/accountant.php';

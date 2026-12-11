@@ -52,6 +52,7 @@ class Batch extends Model implements HasDependents
         return [
             'subject allocations' => $this->allocations(),
             'students' => $this->students(),
+            'timetable entries' => TimetableEntry::query()->where('batch_id', $this->id),
         ];
     }
 

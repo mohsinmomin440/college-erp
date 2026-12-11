@@ -95,6 +95,7 @@ class Division extends Model implements HasDependents
             'subject allocations' => $this->allocations(),
             'students' => $this->students()->withTrashed(),
             'enrollment records' => $this->enrollments(),
+            'timetable entries' => TimetableEntry::query()->where('division_id', $this->id),
         ];
     }
 

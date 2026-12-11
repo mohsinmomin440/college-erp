@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Academic;
 
+use App\Enums\SessionStatus;
 use App\Exceptions\Domain\AcademicSetupException;
 use App\Models\AcademicYear;
+use App\Models\AttendanceSession;
 use App\Models\User;
 use App\Services\Core\SettingsService;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +64,13 @@ final class AcademicYearService
      */
     public function changeBlockers(?AcademicYear $current): array
     {
-        return [];
+        if ($current === null) {
+            return [];
+        }
+
+        $open = AttendanceSession::query()->where('status', SessionStatus::Open)->whereNull('submitted_at')
+            ->whereHas('allocation', fn ($q) => $q->where('academic_year_id', $current->id))->count();
+
+        return $open > 0 ? [$open.' attendance session(s) of '.$current->name.' are started but not submitted'] : [];
     }
 }
