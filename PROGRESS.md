@@ -3,8 +3,8 @@
 Detail: `docs/roadmap/14-phases.md`. Update after every task.
 
 ## Phases
-- [x] Phase 0 — Foundation (2026-12-11; CI not run yet: no git remote)
-- [x] Phase 1 — Auth, Roles, Accounts, Academic Setup (2026-12-11; CI not run yet: no git repository)
+- [x] Phase 0 — Foundation (2026-12-11)
+- [x] Phase 1 — Auth, Roles, Accounts, Academic Setup (2026-12-11)
   - [x] 1A — Auth, Roles, Accounts (2026-12-11)
   - [x] 1B — Academic Setup (years, departments CRUD, courses, semesters, subjects, divisions, batches, periods, rooms, grade scale, holidays, subject allocation, clone year) (2026-12-11)
 - [ ] Phase 2 — Students & Admissions
@@ -59,3 +59,4 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
 - 2026-12-11 — Phase 1A — auth, roles, staff accounts, role UI, dashboards — lint ✅, Larastan ✅ (0 errors), Pest ✅ 181 tests / 652 assertions. Local dev DB was rebuilt with `migrate:fresh --seed` (users migration changed).
 - 2026-12-11 — Phase 1B — academic setup (years, departments, courses, semesters, subjects, divisions, batches, allocations, periods, rooms, grade scale, holidays, clone year) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 288 tests / 1071 assertions. Dev DB migrated (`php artisan migrate`) and seeded with GradeScale/Period/AcademicDemo seeders.
+- 2026-12-11 — Repo — code pushed to github.com/mohsinmomin440/college-erp (`main`); first GitHub Actions CI run ✅ (lint, Larastan, tests with coverage ≥ 80%).
