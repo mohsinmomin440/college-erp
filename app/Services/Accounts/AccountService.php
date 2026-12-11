@@ -6,10 +6,12 @@ namespace App\Services\Accounts;
 
 use App\Enums\EmploymentStatus;
 use App\Enums\RoleName;
+use App\Enums\SessionStatus;
 use App\Enums\UserStatus;
 use App\Events\StaffInvited;
 use App\Exceptions\Domain\LastSuperAdminException;
 use App\Exceptions\Domain\StaffActionNotAllowedException;
+use App\Models\AttendanceSession;
 use App\Models\User;
 use App\Services\Auth\AuthAuditService;
 use App\Services\Auth\PasswordResetService;
@@ -100,7 +102,19 @@ final class AccountService
      */
     public function deactivationBlockers(User $user): array
     {
-        return [];
+        $facultyId = $user->faculty()->value('id');
+        $blockers = [];
+
+        if ($facultyId !== null) {
+            $pending = AttendanceSession::query()->where('marked_by', $facultyId)
+                ->where('status', SessionStatus::Open)->whereNull('submitted_at')->count();
+
+            if ($pending > 0) {
+                $blockers[] = $pending.' attendance session(s) started but not submitted';
+            }
+        }
+
+        return $blockers;
     }
 
     public function activeSuperAdminCount(): int

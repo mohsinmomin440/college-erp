@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Jobs\CheckAttendanceShortageJob;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Roadmap 9.3 schedule (times in config app.timezone).
+Schedule::command('attendance:lock')->dailyAt('01:00')->withoutOverlapping();
+Schedule::job(new CheckAttendanceShortageJob)->dailyAt('18:00');

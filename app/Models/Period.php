@@ -33,10 +33,12 @@ class Period extends Model implements HasDependents
         return ['is_break' => 'boolean', 'is_active' => 'boolean'];
     }
 
-    /** Timetable entries and attendance sessions will be listed here (Phase 3). */
     public function dependents(): array
     {
-        return [];
+        return [
+            'timetable entries' => TimetableEntry::query()->where('period_id', $this->id),
+            'attendance sessions' => AttendanceSession::query()->where('period_id', $this->id),
+        ];
     }
 
     public function displayName(): string

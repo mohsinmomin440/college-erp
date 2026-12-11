@@ -26,8 +26,14 @@ return [
         'group' => 'Academics',
         'items' => [
             ['label' => 'Academic Setup', 'route' => 'academic.index', 'icon' => 'academic-cap', 'permission' => 'academic.view', 'match' => ['academic.*']],
-            ['label' => 'Timetable', 'route' => 'timetable.index', 'icon' => 'calendar', 'permission' => 'timetable.manage'],
-            ['label' => 'Attendance', 'route' => 'attendance.index', 'icon' => 'check-circle', 'permission' => 'attendance.view'],
+            ['label' => 'Timetable', 'route' => 'timetable.index', 'icon' => 'calendar', 'permission' => 'timetable.manage', 'match' => ['timetable.*']],
+            ['label' => 'My Timetable', 'route' => 'timetable.me', 'icon' => 'calendar', 'permission' => 'timetable.view', 'roles' => ['faculty', 'student']],
+            ['label' => 'Mark Attendance', 'route' => 'attendance.index', 'icon' => 'check-circle', 'permission' => 'attendance.mark', 'match' => ['attendance.index']],
+            ['label' => 'Attendance', 'route' => 'attendance.sessions', 'icon' => 'check-circle', 'permission' => 'attendance.override', 'match' => ['attendance.sessions', 'attendance.session', 'attendance.reports', 'attendance.substitutions']],
+            ['label' => 'Attendance Reports', 'route' => 'attendance.reports', 'icon' => 'chart', 'permission' => 'attendance.mark', 'roles' => ['faculty']],
+            ['label' => 'My Attendance', 'route' => 'attendance.me', 'icon' => 'check-circle', 'permission' => 'attendance.view', 'roles' => ['student']],
+            ['label' => 'Leave', 'route' => 'leave.index', 'icon' => 'calendar', 'permission' => 'leave.apply', 'roles' => ['student']],
+            ['label' => 'Leave Approvals', 'route' => 'leave.approvals', 'icon' => 'inbox', 'permission' => 'leave.approve', 'match' => ['leave.approvals']],
             ['label' => 'Exams', 'route' => 'exams.index', 'icon' => 'clipboard', 'permission' => 'exams.manage'],
         ],
     ],
@@ -61,6 +67,7 @@ return [
         'group' => 'Account',
         'items' => [
             ['label' => 'Security', 'route' => 'account.security', 'icon' => 'lock', 'permission' => null, 'match' => ['account.*']],
+            ['label' => 'Notifications', 'route' => 'notifications', 'icon' => 'bell', 'permission' => null],
         ],
     ],
     [

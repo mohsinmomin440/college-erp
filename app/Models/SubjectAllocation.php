@@ -97,10 +97,13 @@ class SubjectAllocation extends Model implements HasDependents, VisibleTo
         return $query->whereRaw('1 = 0');
     }
 
-    /** Attendance sessions, marks and timetable entries will be listed here (Phases 3–5). */
+    /** Marks join this list in Phase 5. */
     public function dependents(): array
     {
-        return [];
+        return [
+            'timetable entries' => TimetableEntry::query()->where('subject_allocation_id', $this->id),
+            'attendance sessions' => AttendanceSession::query()->where('subject_allocation_id', $this->id),
+        ];
     }
 
     public function deletionBlocker(): ?string
