@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Fees\GenerateInvoicesAction;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\RoleName;
@@ -13,6 +14,7 @@ use App\Models\Course;
 use App\Models\Department;
 use App\Models\Division;
 use App\Models\Faculty;
+use App\Models\FeeStructure;
 use App\Models\Period;
 use App\Models\StaffProfile;
 use App\Models\Student;
@@ -23,6 +25,7 @@ use App\Models\Upload;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -116,7 +119,7 @@ function applicationFor(object $setup, array $attributes = [], DocumentStatus $d
  */
 function attendanceSetup(int $students = 3): object
 {
-    test()->travelTo(Carbon\Carbon::parse('2026-12-09 09:30:00'));
+    test()->travelTo(Carbon::parse('2026-12-09 09:30:00'));
     $setup = admissionSetup();
     $setup->period = Period::factory()->create(['name' => 'P1', 'start_time' => '09:00', 'end_time' => '10:00']);
     $setup->teacher = facultyIn($setup->department, ['name' => 'Asha Rao']);
@@ -129,6 +132,31 @@ function attendanceSetup(int $students = 3): object
     ]);
     $setup->students = Student::factory()->count($students)->sequence(fn ($s) => ['enrollment_no' => 'S'.str_pad((string) ($s->index + 1), 3, '0', STR_PAD_LEFT)])
         ->create(['division_id' => $setup->division->id]);
+
+    return $setup;
+}
+
+/**
+ * Fee fixture on 2026-06-15 10:00: admissionSetup (year 2026-27) + students in
+ * BCA Sem 1 · A, a structure of ₹50,000 split 50/50 due 01-07-2026 and
+ * 01-01-2027 (fine ₹10/day after 3 grace days, max ₹5,000), an accountant,
+ * and one invoice for the first student.
+ *
+ * @param  array<string, int>  $installments  due date => basis points
+ */
+function feeSetup(int $students = 2, array $installments = ['2026-07-01' => 5000, '2027-01-01' => 5000], int $totalPaise = 5000000): object
+{
+    test()->travelTo(Carbon::parse('2026-06-15 10:00:00'));
+    $setup = admissionSetup();
+    $setup->students = Student::factory()->count($students)->sequence(fn ($s) => ['enrollment_no' => 'F'.str_pad((string) ($s->index + 1), 3, '0', STR_PAD_LEFT)])
+        ->create(['division_id' => $setup->division->id]);
+    $setup->student = $setup->students->first();
+    $setup->structure = FeeStructure::factory()->withPlan([$totalPaise], $installments)->create([
+        'academic_year_id' => $setup->year->id, 'course_id' => $setup->course->id, 'name' => 'BCA fees',
+    ]);
+    $setup->accountant = userWithRole(RoleName::Accountant);
+    $setup->admin = userWithRole(RoleName::Admin);
+    $setup->invoice = app(GenerateInvoicesAction::class)->forStudent($setup->student, $setup->structure);
 
     return $setup;
 }

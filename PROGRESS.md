@@ -14,14 +14,19 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
   - [x] 3A — timetable builder with conflict engine, faculty/room/division/student views, workload (2026-12-11)
   - [x] 3B — attendance marking, lock + override, substitution, QR, AttendanceCalculator, reports (2026-12-11)
   - [x] 3C — student leave workflow, shortage alert job, in-app notifications (2026-12-11)
-- [ ] Phase 4 — Fees & Payments
+- [x] Phase 4 — Fees & Payments (2026-12-11)
+  - [x] 4A — fee heads, structures (items, installments, fine policy), invoice generation, counter collection, receipts with QR, fines job (2026-12-11)
+  - [x] 4B — Razorpay order / callback / webhook (idempotent), abandoned-order job, FakeGateway (2026-12-11)
+  - [x] 4C — concessions, refunds with credit notes, reminders, fee reports + reconciliation (2026-12-11)
 - [ ] Phase 5 — Exams, Marks, Results, Marksheets, Certificates
 - [ ] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics
 - [ ] Phase 7 — API, Hardening, Docs, Polish
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 3 done. Next: Phase 4 — Fees & Payments, not started.
+Phase 4 done. Next: Phase 5 — Exams, Marks, Results, Marksheets, Certificates, not started.
+Phase 4 acceptance: mandatory tests 5–8 pass (`tests/Feature/Fees`, `tests/Unit/Fees`); the receipt PDF has a QR code with a signed
+verification link; reconciliation matches payments; duplicate webhooks are processed once.
 Phase 3 acceptance: mandatory tests 1–4 and 9 pass (`tests/Feature/Attendance`, `tests/Feature/Timetable`,
 `tests/Unit/Attendance`); the shortage alert fires once per 7 days; the QR token expires after 60 s.
 Phase 2 acceptance: approving an admission creates exactly one student + user + parent link and a
@@ -81,6 +86,14 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - **UI:** `/timetable` (builder), `/timetable/{faculty|room|division|student}/{id}`, `/timetable/me`; `/attendance` (today's lectures + extra lecture), `/attendance/sessions` and `/attendance/sessions/{id}` (roll, bulk actions, QR, override), `/attendance/scan`, `/attendance/students/{id}`, `/attendance/me`, `/attendance/substitutions`, `/attendance/reports` (division sheet, shortage list, compliance); `/leave`, `/leave/approvals`; `/notifications`. Student profile links to attendance and timetable.
 - **Seeders:** `AttendanceDemoSeeder` (non-production): 12 lectures for BCA Sem 1 · A, two weeks of submitted attendance, one pending leave of the demo student.
 
+## Phase 4 — what exists
+- **Tables:** `fee_heads`, `fee_structures` (fine policy columns; unique year+course+semester_key+category_key), `fee_structure_items`, `fee_installment_templates` (percent_bp), `student_fees` (invoices; unique student+year+structure), `student_fee_items`, `fee_installments` (paid, fine, fine_paid, waiver), `concessions`, `payments` (reference_no idempotency, razorpay ids unique), `payment_allocations` (negative rows for refunds), `refunds`, `receipts` (REC / CN; one payment receipt per payment), `webhook_events` (unique provider+event_id).
+- **Enums:** `FeeStatus`, `PaymentMode`, `PaymentStatus`, `ConcessionType`, `ApprovalStatus`, `ReceiptType`.
+- **Logic:** `Services\Fees\FeeMath` (split, fine, allocate — pure), `FeeSetupService`, `FeeLedgerService` (lock, fines, statuses, concessions, waiver), `ReceiptService` (numbers, PDF, signed verify URL), `OnlinePaymentService` (initiate, confirm, webhook, capture, expire), `ConcessionService`, `RefundService`, `FeeReportService`; `Actions\Fees\GenerateInvoicesAction`, `RecordPaymentAction`; gateways `PaymentGateway` → `RazorpayGateway` / `FakeGateway`; jobs `RecalculateFinesJob` (00:30), `SendFeeRemindersJob` (08:00), `ExpireOnlinePaymentsJob` (every 5 min); event `PaymentRecorded` → `SendPaymentReceipt`; `StudentAdmitted` → `GenerateAdmissionInvoice`.
+- **Access:** `FeePolicy` (setup: fees.structure.*; ledger and receipts: fees.view + Student::visibleTo; pay: fees.pay).
+- **UI:** `/fees` (role-based landing), `/fees/invoices`, `/fees/heads`, `/fees/structures` (+ create/edit, generate invoices), `/fees/students/{id}` (ledger: collect, concession, refund, waive fine, pay online), `/fees/invoices/{id}/pay`, `/fees/approvals`, `/fees/reports` (collection, defaulters, head-wise, forecast, reconciliation; Excel export), `/fees/receipts/{id}` (PDF); public `/receipts/{id}/verify` (signed) and `POST /webhooks/razorpay`. Student profile links to fees.
+- **Seeders:** `FeeHeadSeeder` (all environments), `FeeDemoSeeder` (non-production: a structure per course, invoices, mixed payments).
+
 ## Log
 <!-- YYYY-MM-DD — phase/task — what was done — tests status -->
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
@@ -89,3 +102,4 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-11 — Repo — code pushed to github.com/mohsinmomin440/college-erp (`main`); first GitHub Actions CI run ✅ (lint, Larastan, tests with coverage ≥ 80%).
 - 2026-12-11 — Phase 2 — students & admissions (public form, review, approval, students CRUD/profile, import, promotion, ID card) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 339 tests / 1347 assertions. Dev DB migrated and seeded with StudentDemoSeeder. Branch `phase-2-students`.
 - 2026-12-11 — Phase 3 — timetable, attendance (marking, lock\/override, substitution, QR, reports), leave, shortage alerts, in-app notifications — lint ✅, Larastan ✅ (0 errors), Pest ✅ 402 tests / 1643 assertions. Branch `phase-3-attendance`. Note: the dev DB `college_erp` was wiped by mistake (`migrate:fresh --env=testing` — there is no .env.testing) and reseeded with the demo data.
+- 2026-12-11 — Phase 4 — fees: setup, invoices, counter + Razorpay payments, receipts with QR, fines, concessions, refunds, reminders, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 457 tests / 1930 assertions. Branch `phase-4-fees`.
