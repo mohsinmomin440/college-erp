@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Models\AcademicYear;
+use App\Models\Batch;
+use App\Models\Course;
+use App\Models\Department;
+use App\Models\Division;
+use App\Models\GradeScale;
+use App\Models\Holiday;
+use App\Models\Period;
+use App\Models\Room;
+use App\Models\Semester;
+use App\Models\Subject;
+use App\Models\SubjectAllocation;
+use App\Models\User;
+use App\Policies\AcademicPolicy;
+use App\Policies\RolePolicy;
+use App\Policies\UserPolicy;
+use App\Services\Core\NumberSequenceService;
+use App\Services\Core\SettingsService;
+use App\Support\AcademicContext;
+use App\Support\ActiveRole;
+use App\Support\Navigation;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Scoped = one instance per request (safe for queues/Octane, cached within a request).
+        $this->app->scoped(SettingsService::class);
+        $this->app->singleton(NumberSequenceService::class);
+        $this->app->singleton(Navigation::class);
+
+        $this->app->scoped(AcademicContext::class, fn ($app): AcademicContext => new AcademicContext(
+            $app->make(SettingsService::class),
+            $app->bound('session.store') ? $app->make(Session::class) : null,
+        ));
+
+        $this->app->scoped(ActiveRole::class, fn ($app): ActiveRole => new ActiveRole(
+            $app->bound('session.store') ? $app->make(Session::class) : null,
+        ));
+    }
+
+    public function boot(): void
+    {
+        // Catch N+1 queries during development and tests (Section 0, rule 11).
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        // Roadmap 5.3-E: min 10 chars, mixed case, numbers and symbols.
+        Password::defaults(fn (): Password => Password::min(10)->mixedCase()->numbers()->symbols());
+
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+
+        foreach ([AcademicYear::class, Department::class, Course::class, Semester::class, Subject::class, Division::class, Batch::class,
+            SubjectAllocation::class, Period::class, Room::class, GradeScale::class, Holiday::class] as $model) {
+            Gate::policy($model, AcademicPolicy::class);
+        }
+    }
+}

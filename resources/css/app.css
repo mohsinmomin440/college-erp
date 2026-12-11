@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/livewire/src/Features/SupportPagination/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../../app/**/*.php';
+
+/* Dark mode is toggled with a `dark` class on <html> (persisted in localStorage). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens (roadmap 8.2): primary indigo-600, success emerald-600,
+   warning amber-500, danger rose-600, neutral slate. Font Inter. */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+[x-cloak] {
+    display: none !important;
+}
