@@ -82,3 +82,52 @@ Each entry: date — decision — why.
   - "Category management": categories are the fixed roadmap enum `general|obc|sc|st|ews`.
   - Editing guardians from the profile: a parent is linked at admission, add or import.
   - Batch assignment UI: the `student_batches` table exists, and assignment comes with the timetable in Phase 3.
+
+## Phase 3 — Timetable, Attendance, Leave
+
+- **2026-12-11 — Timetable uniqueness with effective dates.**
+  - The roadmap asks for unique indexes on (year, day, period, faculty) and (…, room), and also for `effective_from/to` ranges.
+  - A mid-year change needs two rows for the same slot, so `effective_from` is part of both unique indexes. `faculty_id` is copied from the allocation onto the entry so the database can enforce the faculty rule.
+  - `TimetableService::assertNoConflict()` runs under a lock on the slot's rows. It applies the full rules, comparing only entries whose date ranges overlap. MySQL error 1062 is turned into `SlotConflictException`.
+  - Days are Monday–Saturday (`Weekday` enum). Breaks and inactive periods are refused.
+- **2026-12-11 — Allocations in use.**
+  - Once an allocation is in the timetable or has attendance, only its faculty can change. The timetable entries then move to the new faculty, but only if that person is free in every slot; otherwise the whole change is refused.
+  - Division, subject and batch are fixed once used: create a new allocation instead.
+- **2026-12-11 — Who builds and who sees timetables.**
+  - Admin builds every division's timetable; HOD only divisions of their department.
+  - Faculty see their own week with their workload (lectures and hours). Students see their division plus their own batches, and parents see their child's.
+  - Room and faculty views (except a faculty member's own) are for timetable managers.
+- **2026-12-11 — Attendance records are written on submit, not when a session is opened.**
+  - The marking screen starts everyone at Present. Students with an approved leave start at Leave. Once QR scans exist, the rest start at Absent.
+  - Submitting upserts on (session, student), so a second submit updates instead of duplicating. `submitted_at` marks a session as taken.
+  - A session that is started but not submitted blocks deactivating its faculty, and blocks changing the current academic year (the Phase 1 hooks are now filled).
+- **2026-12-11 — The roll is taken from the class list at the time of marking.** Before submitting, the roll is the active and detained students of the division (and batch). After submitting, it is the students who have a record. Percentages are counted from each student's own records of **submitted** sessions only. As a result, a change of division mid-semester keeps both histories, and a lecture still being taken (QR) does not count yet.
+- **2026-12-11 — Lock and override.**
+  - A session can be edited by its faculty until `created_at` + `attendance.edit_window_hours` (48). After that it counts as locked straight away, and `attendance:lock` (daily 01:00) sets the status.
+  - Overrides need `attendance.override`: Admin for everything, HOD for their own department. A reason of at least 5 characters is required, and each change writes a row to `attendance_overrides`.
+- **2026-12-11 — Who may mark.** Only the allocated faculty, or the substitute recorded in `marked_by`, can open or mark a session. This is checked in both the service and the policy.
+  - Lectures not in the timetable are possible only as **extra lectures** (`is_extra`).
+  - Attendance cannot be marked for future dates or holidays (any academic year). Sundays are refused unless the new setting `attendance.allow_sunday` (default false) allows them.
+- **2026-12-11 — Substitution.** The HOD (own department) or Admin gives one dated timetable lecture to an active faculty member who is free in that period. This creates or reassigns the session with `marked_by` = substitute; the allocation and the weekly timetable stay unchanged. It is refused once attendance for that lecture is submitted, and for dates before yesterday. Each assignment is written to the audit log.
+- **2026-12-11 — QR attendance.**
+  - The token is session id, Unix time and the first 32 hex characters of HMAC-SHA256 over both, keyed with the app key. It is valid for `attendance.qr_token_ttl_seconds` (60). The faculty screen regenerates it on every refresh (every 15 s).
+  - The QR opens `/attendance/scan`. The student must be logged in and press "I am present"; loading the page alone marks nothing, so a link cannot mark anyone.
+  - A scan is accepted only if the session is editable, the student is on its roll, and it is the lecture time. That means the period's start to its end, with the new setting `attendance.qr_window_minutes` (15) of slack on each side.
+  - Scanning twice changes nothing. A scan after an "absent" was saved turns the student Present.
+- **2026-12-11 — Percent formula** (`AttendanceCalculator`, pure and unit-tested): attended = present + late (if `late_counts_as_present`) + leave (if `leave_counts_as_present`). The result is `null` when nothing was held, and is rounded to 2 decimals. Bands: shortage is below `min_percent`; warning is from `min_percent` up to `min_percent + warn_buffer`. Extra lectures count like any other lecture.
+- **2026-12-11 — Shortage alert** (`CheckAttendanceShortageJob`, daily 18:00, queued, unique).
+  - It checks subject-wise % over the current academic year for active students in their current division.
+  - Each student + subject is alerted at most once per `alert_cooldown_days` (7), using `attendance_alert_logs`.
+  - The student and the primary parent are notified by **mail and in-app**. SMS is not sent: no SMS provider is set up yet. The warning band is shown on the shortage report, not alerted.
+  - The roadmap's per-submit `DispatchShortageCheck` listener is not added; the daily job covers it.
+- **2026-12-11 — Leave** is for students (`leave_requests.student_id`). Faculty hold `leave.apply`, but staff leave is not part of the roadmap's tables.
+  - Applying: dates may go back at most `leave.backdate_days` (7), and must not overlap a pending or approved leave of the same student.
+  - Cancelling: allowed while pending, or before the first day of an approved leave.
+  - Deciding: faculty of the student's department, the HOD of the department, or Admin can approve or reject. Rejection needs remarks.
+  - On approval, `ApplyLeaveToAttendanceAction` turns the student's "absent" records in the range into "leave", including locked sessions. Each change is logged as a system override (`changed_by` = null).
+  - `LeaveDecided` (after commit) notifies the student and the primary parent. A leave that spans a holiday needs no special handling, because no session exists on a holiday.
+- **2026-12-11 — In-app notifications.** Laravel's `notifications` table and a `/notifications` page. Mail is added when the user has an email address.
+- **2026-12-11 — Not built in Phase 3:**
+  - A batch-assignment UI for students: `student_batches` is still filled by data entry or import, which is a Phase 7 polish item.
+  - CSV or PDF export of the attendance reports, which comes with Reports in Phase 6.
+  - Copying the timetable in "Clone year", which is left for a later phase because effective dates are year-specific.

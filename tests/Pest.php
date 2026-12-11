@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\RoleName;
+use App\Enums\Weekday;
 use App\Models\AcademicYear;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
@@ -12,7 +13,12 @@ use App\Models\Course;
 use App\Models\Department;
 use App\Models\Division;
 use App\Models\Faculty;
+use App\Models\Period;
 use App\Models\StaffProfile;
+use App\Models\Student;
+use App\Models\Subject;
+use App\Models\SubjectAllocation;
+use App\Models\TimetableEntry;
 use App\Models\Upload;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -101,4 +107,28 @@ function applicationFor(object $setup, array $attributes = [], DocumentStatus $d
     }
 
     return $admission;
+}
+
+/**
+ * Attendance fixture on Wednesday 2026-12-09 09:30: BCA Sem 1 · A with
+ * $students students, period P1 09:00–10:00, faculty with an allocation and a
+ * Wednesday P1 timetable entry.
+ */
+function attendanceSetup(int $students = 3): object
+{
+    test()->travelTo(Carbon\Carbon::parse('2026-12-09 09:30:00'));
+    $setup = admissionSetup();
+    $setup->period = Period::factory()->create(['name' => 'P1', 'start_time' => '09:00', 'end_time' => '10:00']);
+    $setup->teacher = facultyIn($setup->department, ['name' => 'Asha Rao']);
+    $setup->allocation = SubjectAllocation::factory()->create([
+        'division_id' => $setup->division->id, 'faculty_id' => $setup->teacher->faculty->id,
+        'subject_id' => Subject::factory()->create(['course_id' => $setup->course->id, 'semester_id' => $setup->semester->id, 'code' => 'CS101'])->id,
+    ]);
+    $setup->entry = TimetableEntry::factory()->create([
+        'subject_allocation_id' => $setup->allocation->id, 'period_id' => $setup->period->id, 'day_of_week' => Weekday::Wednesday,
+    ]);
+    $setup->students = Student::factory()->count($students)->sequence(fn ($s) => ['enrollment_no' => 'S'.str_pad((string) ($s->index + 1), 3, '0', STR_PAD_LEFT)])
+        ->create(['division_id' => $setup->division->id]);
+
+    return $setup;
 }

@@ -34,7 +34,7 @@ class Room extends Model implements HasDependents
     /** Timetable entries and exam schedules will be listed here (Phases 3, 5). */
     public function dependents(): array
     {
-        return [];
+        return ['timetable entries' => TimetableEntry::query()->where('room_id', $this->id)];
     }
 
     public function displayName(): string
