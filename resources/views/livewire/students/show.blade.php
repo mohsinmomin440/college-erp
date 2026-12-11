@@ -10,6 +10,9 @@
                 <x-ui.button size="sm" variant="secondary" :href="route('attendance.student', $student)" wire:navigate>Attendance</x-ui.button>
                 <x-ui.button size="sm" variant="secondary" :href="route('timetable.view', ['mode' => 'student', 'id' => $student->id])" wire:navigate>Timetable</x-ui.button>
             @endif
+            @can('fees.view')
+                <x-ui.button size="sm" variant="secondary" :href="route('fees.student', $student)" wire:navigate>Fees</x-ui.button>
+            @endcan
             @if (Route::has('students.id-card'))
                 <x-ui.button size="sm" variant="secondary" :href="route('students.id-card', $student)" target="_blank">ID card (PDF)</x-ui.button>
             @endif

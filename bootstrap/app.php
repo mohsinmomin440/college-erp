@@ -43,6 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
             '2fa',
         ]);
 
+        // Payment gateway webhooks carry a signature instead of a CSRF token.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
+
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })

@@ -30,6 +30,19 @@ final class PdfService
             ->stream($fileName);
     }
 
+    /**
+     * The PDF as a string (for mail attachments).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function render(string $view, array $data, string $paper = 'a4', string $orientation = 'portrait'): string
+    {
+        return Pdf::loadView($view, $data)
+            ->setPaper($paper, $orientation)
+            ->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
+            ->output();
+    }
+
     /** QR code as an SVG data URI (works in dompdf without GD/Imagick). */
     public function qrDataUri(string $text, int $size = 120): string
     {
