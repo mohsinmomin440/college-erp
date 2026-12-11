@@ -131,3 +131,74 @@ Each entry: date — decision — why.
   - A batch-assignment UI for students: `student_batches` is still filled by data entry or import, which is a Phase 7 polish item.
   - CSV or PDF export of the attendance reports, which comes with Reports in Phase 6.
   - Copying the timetable in "Clone year", which is left for a later phase because effective dates are year-specific.
+
+## Phase 4 — Fees & Payments
+
+- **2026-12-11 — Money and percentages.**
+  - Every amount is integer paise; models use the `Money` cast and Pint/Larastan keep floats out.
+  - Shares (installment %, concession %) are integer **basis points** (5000 = 50%). Forms parse rupees and percentages with `Money::fromRupees`, with no float math.
+  - Splitting uses the largest-remainder method (`FeeMath::split`), so installment and concession shares always add up to the exact total.
+- **2026-12-11 — Fee structure columns.**
+  - The roadmap's `due_policy json` is stored as columns: `fine_per_day_paise`, `grace_days`, `max_fine_paise`. Defaults come from `config('erp.fees')`.
+  - Installment templates use percentages only, not fixed amounts, and must add up to exactly 100%. Due dates must be in order and inside the academic year.
+  - `(year, course, semester?, category?)` is unique, using generated key columns because MySQL treats NULLs as distinct.
+- **2026-12-11 — Which structure a student gets.**
+  - The most specific active structure for their course in that year: a named semester counts more than "all semesters", and a named category more than "all categories".
+  - "Generate invoices" only invoices students for whom this structure is the most specific one, so no student gets two overlapping invoices. Detained students are included; dropped and passed-out students are not.
+- **2026-12-11 — Invoices.**
+  - Each invoice is a copy of the structure: later edits change only new invoices.
+  - The structure's scope fields are locked once it has invoices.
+  - The fine policy is read from the structure at each fine run, so a fine policy change applies to unpaid installments from the next run.
+  - A template due date already in the past when an invoice is generated (late admission) starts **today**: no backdated fines.
+  - Numbers are `INV/{academic year}/000001`.
+  - A newly admitted student gets an invoice automatically (`StudentAdmitted` → `GenerateAdmissionInvoice`) when a matching structure exists.
+- **2026-12-11 — Fines** (`FeeMath::fine`, `RecalculateFinesJob` daily 00:30).
+  - Calculated per installment.
+  - Overwritten on each run, never added to. Never lower than what was already paid.
+  - Frozen once the installment's principal is paid.
+  - Paying on the due date is on time.
+  - The ledger and payment screens recalculate first, so they always show today's fine.
+  - An Admin (`fees.concession.approve`) can waive the remaining fine with a reason (audit log), and that installment stops accruing.
+- **2026-12-11 — Allocation:** oldest installment first; within an installment, fine first and then principal (golden test = Appendix D).
+  - Counter payments above the outstanding amount are rejected, with the maximum shown.
+  - Each attempt carries an idempotency key (`payments.reference_no`, a UUID made when the form opens), so a double submit records one payment.
+  - The invoice row is locked (`lockForUpdate`) for every money change, in the same order everywhere (invoice, then payment).
+- **2026-12-11 — Online payments (Razorpay).**
+  - `PaymentGateway` interface; `RazorpayGateway` uses the SDK for orders, and signatures are checked locally with `hash_equals`. `FakeGateway` is used in tests.
+  - Without `RAZORPAY_KEY/SECRET`, "Pay online" is hidden and the pay page says to pay at the counter.
+  - The server sets the order amount (≤ outstanding).
+  - Callback: the signature must verify before capture.
+  - Webhook (`/webhooks/razorpay`, CSRF-exempt, throttled): checks the signature on the raw body; `(provider, event_id)` is unique and is processed once (`X-Razorpay-Event-Id`, else a hash of the body). The raw payload is logged to the new `payments` log channel.
+  - Capture is idempotent, so the second of callback and webhook does nothing.
+  - Abandoned orders: `ExpireOnlinePaymentsJob` runs every 5 minutes. After `fees.online_expiry_minutes` (new setting, 30) it checks the gateway: if paid, the payment is captured; otherwise it is marked failed.
+  - If online money arrives after the dues were already paid at the counter, the extra is **not allocated**. A refund request for it is raised automatically for an Admin.
+- **2026-12-11 — Concessions.**
+  - Requested by Accounts or Admin, approved or rejected by Admin (`fees.concession.approve`). Rejecting needs remarks.
+  - A concession is a fixed amount or a % of the invoice's gross. It is capped at the principal still due and spread over the unpaid installments in proportion to what each still owes.
+  - Money already paid is not returned automatically; use a refund for that.
+  - Approved without an invoice: the concession waits and is applied when that year's invoice is generated.
+- **2026-12-11 — Refunds.**
+  - Requested by Accounts (`fees.refund.request`), approved by Admin (`fees.refund.approve`). Capped at what is still refundable, minus other pending requests.
+  - On approval: first any unallocated part of the payment is refunded; then allocations are reversed, latest installment first and principal before fine, as negative `payment_allocations` rows (history is never edited). A credit note `CN/{FY}/000001` is issued.
+  - The installments become due again. If their due date has passed they become overdue, and fines accrue unless waived.
+  - The fee head's "refundable" flag is shown to the approver but not enforced, because installments are not tied to heads.
+- **2026-12-11 — Receipts.**
+  - Numbered `REC/{Indian financial year}/000001` from `NumberSequenceService`, issued inside the payment's transaction (a rollback gives the number back).
+  - The PDF (A5) is **rendered on demand** from the database rows instead of stored (`pdf_upload_id` dropped), so it always matches the books. The same PDF is attached to the "payment received" mail.
+  - The QR code links to a **signed** public page (`/receipts/{id}/verify`) showing number, date, amount, invoice and a masked name.
+- **2026-12-11 — Who sees fees.** `fees.view` and the existing `Student::visibleTo`: Admin and Accountant see everyone, a student sees their own, a parent sees their children.
+  - Receipts follow the same rule (403 otherwise).
+  - Only the student or their parent (`fees.pay`) can pay online.
+  - Accounts collect; Admin views and approves but does not collect (no `fees.collect`).
+- **2026-12-11 — Notifications.** Payment received (PDF attached) and fee-due reminders go to the student and the primary parent, by mail and in-app; SMS is not sent (no provider; see Phase 3).
+  - Reminders: `SendFeeRemindersJob` at 08:00, sent `fees.reminder_days_before` (3) days before and on the due date. Each installment is reminded at most once a day (cache key).
+- **2026-12-11 — Reports.** Daily collection (by mode and collector), defaulters with aging 0–30 / 31–60 / 60+, head-wise, installment forecast and reconciliation, all on `/fees/reports`.
+  - Head-wise collection shares each invoice's paid principal over its heads in proportion to their amounts.
+  - Reconciliation checks, for received payments in the range: amount = allocated (net of reversals) + refunded + unallocated, and that each payment has one receipt of the same amount. Anything else is listed as an issue.
+  - Excel export (maatwebsite, already a dependency) for collection and defaulters. PDF export and the reports hub come in Phase 6.
+- **2026-12-11 — Not built in Phase 4:**
+  - Cancelling an invoice: the status exists, but there is no screen yet.
+  - Partial-head refunds.
+  - SMS.
+  - Fee dashboards (Phase 6).
+  - Blocking hall tickets for defaulters (Phase 5 uses `exams.block_hall_ticket_if_defaulter`).

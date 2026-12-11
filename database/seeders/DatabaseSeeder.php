@@ -10,10 +10,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RolePermissionSeeder::class, GradeScaleSeeder::class]);
+        $this->call([RolePermissionSeeder::class, GradeScaleSeeder::class, FeeHeadSeeder::class]);
 
         if (! app()->isProduction()) {
-            $this->call([DemoUserSeeder::class, PeriodSeeder::class, AcademicDemoSeeder::class, StudentDemoSeeder::class, AttendanceDemoSeeder::class]);
+            $this->call([DemoUserSeeder::class, PeriodSeeder::class, AcademicDemoSeeder::class, StudentDemoSeeder::class, AttendanceDemoSeeder::class, FeeDemoSeeder::class]);
         }
     }
 }
