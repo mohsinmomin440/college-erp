@@ -11,6 +11,7 @@ declare(strict_types=1);
 |   - the user's active role has the item's permission (null = anyone), and
 |   - its `env` (if set) matches the current environment.
 | `match` (optional) = route patterns that mark the item active.
+| `roles` (optional) = show only when the active role is one of these.
 | Adding a module = adding one entry here. Read through App\Support\Navigation.
 */
 
@@ -33,7 +34,11 @@ return [
     [
         'group' => 'People',
         'items' => [
-            ['label' => 'Students', 'route' => 'students.index', 'icon' => 'users', 'permission' => 'students.manage'],
+            ['label' => 'Admissions', 'route' => 'admissions.index', 'icon' => 'inbox', 'permission' => 'admissions.approve', 'match' => ['admissions.*']],
+            ['label' => 'Students', 'route' => 'students.index', 'icon' => 'users', 'permission' => 'students.view', 'match' => ['students.*'],
+                'roles' => ['super-admin', 'admin', 'hod', 'faculty', 'accountant']],
+            ['label' => 'My Profile', 'route' => 'students.me', 'icon' => 'users', 'permission' => 'students.view', 'roles' => ['student']],
+            ['label' => 'My Children', 'route' => 'students.index', 'icon' => 'users', 'permission' => 'students.view', 'match' => ['students.*'], 'roles' => ['parent']],
             ['label' => 'Staff', 'route' => 'staff.index', 'icon' => 'briefcase', 'permission' => 'staff.manage', 'match' => ['staff.*']],
         ],
     ],

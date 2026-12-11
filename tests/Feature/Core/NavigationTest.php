@@ -16,20 +16,36 @@ function navLabels(?User $user): array
 
 it('shows only items whose routes exist', function () {
     expect(navLabels(null))->toContain('Dashboard', 'UI Kit')
-        ->not->toContain('Students', 'Fees');
+        ->not->toContain('Fees', 'Timetable');
 });
 
-it('hides permission-protected items from users without the permission', function () {
-    Route::get('/students', fn () => 'ok')->name('students.index');
+/** A one-group menu with test-only items, so these tests do not follow the real menu. */
+function fakeNavigation(array $items): void
+{
+    Route::get('/nav-test', fn () => 'ok')->name('nav.test');
     Route::getRoutes()->refreshNameLookups();
+    config(['navigation' => [['group' => 'Test', 'items' => $items]]]);
+}
+
+it('hides permission-protected items from users without the permission', function () {
+    fakeNavigation([['label' => 'Protected', 'route' => 'nav.test', 'permission' => 'nav.test.view']]);
     $user = User::factory()->create();
 
-    expect(navLabels(null))->not->toContain('Students')
-        ->and(navLabels($user))->not->toContain('Students');
+    expect(navLabels(null))->not->toContain('Protected')
+        ->and(navLabels($user))->not->toContain('Protected');
 
-    Gate::define('students.manage', fn () => true);
+    Gate::define('nav.test.view', fn () => true);
 
-    expect(navLabels($user))->toContain('Students');
+    expect(navLabels($user))->toContain('Protected');
+});
+
+it('shows role-limited items only to the active role', function () {
+    seedRoles();
+    fakeNavigation([['label' => 'My Children', 'route' => 'nav.test', 'permission' => null, 'roles' => ['parent']]]);
+
+    expect(navLabels(userWithRole(App\Enums\RoleName::Parent)))->toContain('My Children')
+        ->and(navLabels(userWithRole(App\Enums\RoleName::Admin)))->not->toContain('My Children')
+        ->and(navLabels(null))->not->toContain('My Children');
 });
 
 it('marks the current route as active and drops empty groups', function () {
