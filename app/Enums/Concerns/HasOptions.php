@@ -9,7 +9,7 @@ namespace App\Enums\Concerns;
  */
 trait HasOptions
 {
-    /** @return array<string, string> */
+    /** @return array<int|string, string> value => label (int keys for int-backed enums) */
     public static function options(): array
     {
         $options = [];

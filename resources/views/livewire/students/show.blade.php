@@ -6,6 +6,10 @@
         @endcan
         <div class="flex flex-wrap items-center gap-2">
             <x-ui.badge :color="$student->status->color()">{{ $student->status->label() }}</x-ui.badge>
+            @if (auth()->user()->canAny(['attendance.view', 'attendance.mark', 'attendance.override']))
+                <x-ui.button size="sm" variant="secondary" :href="route('attendance.student', $student)" wire:navigate>Attendance</x-ui.button>
+                <x-ui.button size="sm" variant="secondary" :href="route('timetable.view', ['mode' => 'student', 'id' => $student->id])" wire:navigate>Timetable</x-ui.button>
+            @endif
             @if (Route::has('students.id-card'))
                 <x-ui.button size="sm" variant="secondary" :href="route('students.id-card', $student)" target="_blank">ID card (PDF)</x-ui.button>
             @endif

@@ -7,11 +7,14 @@ namespace App\Services\Academic;
 use App\Enums\EmploymentStatus;
 use App\Enums\UserStatus;
 use App\Exceptions\Domain\AcademicSetupException;
+use App\Models\AttendanceSession;
 use App\Models\Batch;
 use App\Models\Division;
 use App\Models\Faculty;
 use App\Models\Subject;
 use App\Models\SubjectAllocation;
+use App\Models\TimetableEntry;
+use App\Services\Timetable\TimetableService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class SubjectAllocationService
 {
+    public function __construct(private readonly TimetableService $timetable) {}
+
     private const DUPLICATE = 1062;
 
     /**
@@ -48,7 +53,14 @@ final class SubjectAllocationService
         ]);
 
         try {
-            DB::transaction(fn () => $allocation->save());
+            DB::transaction(function () use ($allocation): void {
+                $facultyChanged = $allocation->exists && $allocation->isDirty('faculty_id');
+                $allocation->save();
+
+                if ($facultyChanged) {
+                    $this->timetable->reassignFaculty($allocation); // its lectures move to the new faculty, if free
+                }
+            });
         } catch (QueryException $e) {
             if ((int) ($e->errorInfo[1] ?? 0) === self::DUPLICATE) {
                 throw new AcademicSetupException('This subject is already allocated to that division'.($batchId ? ' batch' : '').' for '.$division->academicYear->name.'.');
@@ -68,6 +80,12 @@ final class SubjectAllocationService
 
         if ($batchId !== null && ! Batch::query()->whereKey($batchId)->where('division_id', $division->id)->exists()) {
             throw new AcademicSetupException('The batch does not belong to this division.');
+        }
+
+        // Lectures and attendance already point at this allocation: only the faculty may change.
+        if ($existing !== null && ($existing->division_id !== $division->id || $existing->subject_id !== $subject->id || $existing->batch_id !== $batchId)
+            && (TimetableEntry::query()->where('subject_allocation_id', $existing->id)->exists() || AttendanceSession::query()->where('subject_allocation_id', $existing->id)->exists())) {
+            throw new AcademicSetupException('This allocation is used in the timetable or attendance: only its faculty can be changed. Create a new allocation instead.');
         }
 
         // Unchanged values may stay on an edited allocation even if they were deactivated since.
