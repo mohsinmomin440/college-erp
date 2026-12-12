@@ -20,19 +20,11 @@
 </style>
 </head>
 <body>
-    <table class="head">
-        <tr>
-            <td>
-                <h1>{{ $college }}</h1>
-                <div style="font-size: 11pt; font-weight: bold; color: #4338ca; margin-top: 2pt;">EXAMINATION HALL TICKET</div>
-                <div class="muted">{{ $exam->name }} ({{ $exam->type->label() }}) · {{ $exam->academicYear->name }}</div>
-            </td>
-            <td style="width: 90pt; text-align: right;">
-                <img src="{{ $qr }}" alt="" style="width: 72pt; height: 72pt;">
-                <div class="muted" style="font-size: 7pt;">Scan to verify</div>
-            </td>
-        </tr>
-    </table>
+    @include('pdf._header', [
+        'headingSize' => '14pt',
+        'title' => 'EXAMINATION HALL TICKET',
+        'subtitle' => $exam->name.' ('.$exam->type->label().') · '.$exam->academicYear->name,
+    ])
 
     <table class="meta">
         <tr>

@@ -19,7 +19,10 @@
 </style>
 </head>
 <body>
-    <div class="head">{{ $college }}<small>Student identity card</small></div>
+    @include('pdf._header', [
+        'compact' => true,
+        'subtitle' => 'Student identity card',
+    ])
     <table style="margin: 6pt 8pt 0 8pt; width: auto;">
         <tr>
             <td style="width: 58pt;">

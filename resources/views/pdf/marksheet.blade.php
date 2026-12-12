@@ -21,20 +21,11 @@
 </style>
 </head>
 <body>
-    <table class="head">
-        <tr>
-            <td>
-                <h1>{{ $college }}</h1>
-                @if ($address !== '')<div class="muted" style="font-size: 8pt;">{{ $address }}</div>@endif
-                <div style="font-size: 11pt; font-weight: bold; color: #4338ca; margin-top: 4pt;">STATEMENT OF MARKS</div>
-                <div class="muted">{{ $exam->name }} ({{ $exam->type->label() }}) · {{ $exam->academicYear->name }}</div>
-            </td>
-            <td style="width: 90pt; text-align: right;">
-                <img src="{{ $qr }}" alt="" style="width: 72pt; height: 72pt;">
-                <div class="muted" style="font-size: 6.5pt;">Scan to verify</div>
-            </td>
-        </tr>
-    </table>
+    @include('pdf._header', [
+        'headingSize' => '14pt',
+        'title' => 'STATEMENT OF MARKS',
+        'subtitle' => $exam->name.' ('.$exam->type->label().') · '.$exam->academicYear->name,
+    ])
 
     <table class="meta">
         <tr>
