@@ -12,6 +12,7 @@ use App\Models\Holiday;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\TimetableEntry;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -198,7 +199,202 @@ final class AttendanceReportService
         return $query->get();
     }
 
-    /** @return array{present: int, absent: int, late: int, leave: int} */
+    /**
+     * Subject-wise attendance summary across submitted sessions (Phase 6D §6.1).
+     *
+     * @param  list<int>|null  $departmentIds
+     * @return list<array{allocation_id: int, subject_id: int, subject_code: string, subject_name: string, division_id: int, division_label: string, faculty_name: string, sessions_held: int, total_marks: int, attended: int, percent: ?float}>
+     */
+    public function subjectWise(
+        int $yearId,
+        ?array $departmentIds = null,
+        ?int $facultyId = null,
+        ?int $divisionId = null,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $to = null,
+    ): array {
+        if ($departmentIds === []) {
+            return [];
+        }
+
+        $calc = AttendanceCalculator::fromSettings();
+
+        $rows = DB::table('attendance_sessions as s')
+            ->join('subject_allocations as a', 'a.id', '=', 's.subject_allocation_id')
+            ->join('subjects as sub', 'sub.id', '=', 'a.subject_id')
+            ->join('divisions as d', 'd.id', '=', 'a.division_id')
+            ->join('courses as c', 'c.id', '=', 'd.course_id')
+            ->join('semesters as sem', 'sem.id', '=', 'd.semester_id')
+            ->join('faculties as f', 'f.id', '=', 'a.faculty_id')
+            ->join('users as u', 'u.id', '=', 'f.user_id')
+            ->leftJoin('attendance_records as r', 'r.session_id', '=', 's.id')
+            ->where('a.academic_year_id', $yearId)
+            ->whereNotNull('s.submitted_at')
+            ->when($departmentIds !== null, fn (QueryBuilder $q) => $q->whereIn('c.department_id', $departmentIds))
+            ->when($facultyId !== null, fn (QueryBuilder $q) => $q->where('a.faculty_id', $facultyId))
+            ->when($divisionId !== null, fn (QueryBuilder $q) => $q->where('a.division_id', $divisionId))
+            ->when($from !== null, fn (QueryBuilder $q) => $q->where('s.date', '>=', $from->toDateString()))
+            ->when($to !== null, fn (QueryBuilder $q) => $q->where('s.date', '<=', $to->toDateString()))
+            ->groupBy('a.id', 'sub.id', 'sub.code', 'sub.name', 'd.id', 'c.code', 'sem.number', 'd.name', 'u.name')
+            ->orderBy('c.code')
+            ->orderBy('sem.number')
+            ->orderBy('d.name')
+            ->orderBy('sub.code')
+            ->selectRaw("a.id as allocation_id, sub.id as subject_id, sub.code as subject_code, sub.name as subject_name,
+                d.id as division_id, c.code as course_code, sem.number as semester_number, d.name as division_name,
+                u.name as faculty_name, COUNT(DISTINCT s.id) as sessions_held,
+                SUM(CASE WHEN r.status = 'present' THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN r.status = 'absent' THEN 1 ELSE 0 END) as absent,
+                SUM(CASE WHEN r.status = 'late' THEN 1 ELSE 0 END) as late,
+                SUM(CASE WHEN r.status = 'leave' THEN 1 ELSE 0 END) as leave_count")
+            ->get();
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $summary = $calc->summarize([
+                'present' => (int) $row->present,
+                'absent' => (int) $row->absent,
+                'late' => (int) $row->late,
+                'leave' => (int) $row->leave_count,
+            ]);
+
+            $out[] = [
+                'allocation_id' => (int) $row->allocation_id,
+                'subject_id' => (int) $row->subject_id,
+                'subject_code' => (string) $row->subject_code,
+                'subject_name' => (string) $row->subject_name,
+                'division_id' => (int) $row->division_id,
+                'division_label' => $row->course_code.' Sem '.$row->semester_number.' · '.$row->division_name,
+                'faculty_name' => (string) $row->faculty_name,
+                'sessions_held' => (int) $row->sessions_held,
+                'total_marks' => $summary['held'],
+                'attended' => $summary['attended'],
+                'percent' => $summary['percent'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Month-wise attendance trend across submitted sessions (Phase 6D §6.1).
+     *
+     * @param  list<int>|null  $departmentIds
+     * @return list<array{month_key: string, month_label: string, sessions_held: int, total_marks: int, attended: int, percent: ?float}>
+     */
+    public function monthWise(
+        int $yearId,
+        ?array $departmentIds = null,
+        ?int $facultyId = null,
+        ?int $divisionId = null,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $to = null,
+    ): array {
+        if ($departmentIds === []) {
+            return [];
+        }
+
+        $calc = AttendanceCalculator::fromSettings();
+
+        $rows = DB::table('attendance_sessions as s')
+            ->join('subject_allocations as a', 'a.id', '=', 's.subject_allocation_id')
+            ->join('divisions as d', 'd.id', '=', 'a.division_id')
+            ->join('courses as c', 'c.id', '=', 'd.course_id')
+            ->leftJoin('attendance_records as r', 'r.session_id', '=', 's.id')
+            ->where('a.academic_year_id', $yearId)
+            ->whereNotNull('s.submitted_at')
+            ->when($departmentIds !== null, fn (QueryBuilder $q) => $q->whereIn('c.department_id', $departmentIds))
+            ->when($facultyId !== null, fn (QueryBuilder $q) => $q->where('a.faculty_id', $facultyId))
+            ->when($divisionId !== null, fn (QueryBuilder $q) => $q->where('a.division_id', $divisionId))
+            ->when($from !== null, fn (QueryBuilder $q) => $q->where('s.date', '>=', $from->toDateString()))
+            ->when($to !== null, fn (QueryBuilder $q) => $q->where('s.date', '<=', $to->toDateString()))
+            ->groupByRaw('YEAR(s.date), MONTH(s.date)')
+            ->orderByRaw('YEAR(s.date) ASC, MONTH(s.date) ASC')
+            ->selectRaw("YEAR(s.date) as yr, MONTH(s.date) as mo, COUNT(DISTINCT s.id) as sessions_held,
+                SUM(CASE WHEN r.status = 'present' THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN r.status = 'absent' THEN 1 ELSE 0 END) as absent,
+                SUM(CASE WHEN r.status = 'late' THEN 1 ELSE 0 END) as late,
+                SUM(CASE WHEN r.status = 'leave' THEN 1 ELSE 0 END) as leave_count")
+            ->get();
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $summary = $calc->summarize([
+                'present' => (int) $row->present,
+                'absent' => (int) $row->absent,
+                'late' => (int) $row->late,
+                'leave' => (int) $row->leave_count,
+            ]);
+
+            $monthDate = Carbon::create((int) $row->yr, (int) $row->mo, 1);
+
+            $out[] = [
+                'month_key' => sprintf('%04d-%02d', (int) $row->yr, (int) $row->mo),
+                'month_label' => $monthDate->format('M Y'),
+                'sessions_held' => (int) $row->sessions_held,
+                'total_marks' => $summary['held'],
+                'attended' => $summary['attended'],
+                'percent' => $summary['percent'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Overall attendance percentage per student across all submitted sessions (one query for Risk & Dashboards).
+     *
+     * @param  list<int>  $studentIds
+     * @return array<int, float|null> student_id => percent (null when no session recorded)
+     */
+    public function overallPercentsForStudents(
+        array $studentIds,
+        ?int $academicYearId = null,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $to = null,
+    ): array {
+        if ($studentIds === []) {
+            return [];
+        }
+
+        $calc = AttendanceCalculator::fromSettings();
+
+        $rows = DB::table('attendance_records as r')
+            ->join('attendance_sessions as s', 's.id', '=', 'r.session_id')
+            ->join('subject_allocations as a', 'a.id', '=', 's.subject_allocation_id')
+            ->whereIn('r.student_id', $studentIds)
+            ->whereNotNull('s.submitted_at')
+            ->when($academicYearId !== null, fn (QueryBuilder $q) => $q->where('a.academic_year_id', $academicYearId))
+            ->when($from !== null, fn (QueryBuilder $q) => $q->where('s.date', '>=', $from->toDateString()))
+            ->when($to !== null, fn (QueryBuilder $q) => $q->where('s.date', '<=', $to->toDateString()))
+            ->groupBy('r.student_id')
+            ->selectRaw("r.student_id,
+                SUM(CASE WHEN r.status = 'present' THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN r.status = 'absent' THEN 1 ELSE 0 END) as absent,
+                SUM(CASE WHEN r.status = 'late' THEN 1 ELSE 0 END) as late,
+                SUM(CASE WHEN r.status = 'leave' THEN 1 ELSE 0 END) as leave_count")
+            ->get();
+
+        $percents = [];
+
+        foreach ($rows as $row) {
+            $summary = $calc->summarize([
+                'present' => (int) $row->present,
+                'absent' => (int) $row->absent,
+                'late' => (int) $row->late,
+                'leave' => (int) $row->leave_count,
+            ]);
+            $percents[(int) $row->student_id] = $summary['percent'];
+        }
+
+        return $percents;
+    }
+
+    /**
+     * @return array{present: int, absent: int, late: int, leave: int}
+     */
     private function toCounts(object $row): array
     {
         return ['present' => (int) $row->present, 'absent' => (int) $row->absent, 'late' => (int) $row->late, 'leave' => (int) $row->leave];

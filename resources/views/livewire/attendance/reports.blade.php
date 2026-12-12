@@ -1,11 +1,23 @@
 <div class="space-y-4">
-    <nav class="flex gap-2" aria-label="Report">
-        @foreach ($tabs as $name)
-            <button type="button" wire:click="$set('tab', '{{ $name }}')" @class(['rounded-lg px-3 py-1.5 text-sm font-medium',
-                'bg-indigo-600 text-white' => $tab === $name, 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' => $tab !== $name])
-                @if ($tab === $name) aria-current="page" @endif>{{ ['division' => 'Division sheet', 'shortage' => 'Shortage list', 'compliance' => 'Marking compliance'][$name] }}</button>
-        @endforeach
-    </nav>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <nav class="flex gap-2" aria-label="Report">
+            @foreach ($tabs as $name)
+                <button type="button" wire:click="$set('tab', '{{ $name }}')" @class(['rounded-lg px-3 py-1.5 text-sm font-medium',
+                    'bg-indigo-600 text-white' => $tab === $name, 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' => $tab !== $name])
+                    @if ($tab === $name) aria-current="page" @endif>{{ ['division' => 'Division sheet', 'shortage' => 'Shortage list', 'compliance' => 'Marking compliance'][$name] }}</button>
+            @endforeach
+        </nav>
+
+        @can('reports.view')
+            <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                <a href="{{ route('reports.show', 'attendance.subject-wise') }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">Subject-wise summary</a>
+                <a href="{{ route('reports.show', 'attendance.month-wise') }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">Month-wise trend</a>
+                @can('reports.export')
+                    <a href="{{ route('reports.show', $tab === 'compliance' ? 'attendance.compliance' : 'attendance.shortages') }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">PDF / Excel Hub →</a>
+                @endcan
+            </div>
+        @endcan
+    </div>
 
     <div class="flex flex-wrap items-end gap-3">
         @if ($tab !== 'compliance')

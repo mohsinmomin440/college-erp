@@ -18,3 +18,4 @@ Schedule::job(new RecalculateFinesJob)->dailyAt('00:30');
 Schedule::job(new SendFeeRemindersJob)->dailyAt('08:00');
 Schedule::job(new ExpireOnlinePaymentsJob)->everyFiveMinutes();
 Schedule::job(new PublishNoticesJob)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('exports:prune')->dailyAt('03:00')->withoutOverlapping();

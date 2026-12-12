@@ -3,6 +3,12 @@
         <div>
             <h1 class="text-xl font-semibold text-slate-900 dark:text-slate-100">Result Reports</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400">Rank lists, subject-wise pass percentages, averages, and grade distributions.</p>
+            @can('reports.view')
+                <div class="mt-1 flex flex-wrap gap-3 text-xs font-medium">
+                    <a href="{{ route('reports.show', $tab === 'subjects' ? 'exams.subject-analysis' : 'exams.rank-list') }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">Export PDF / Reports Hub →</a>
+                    <a href="{{ route('reports.show', 'exams.cgpa-distribution') }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">CGPA distribution</a>
+                </div>
+            @endcan
         </div>
         <div class="flex flex-wrap gap-3">
             <div class="w-64">
