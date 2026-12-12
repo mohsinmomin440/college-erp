@@ -34,6 +34,9 @@ use Illuminate\Support\Carbon;
  * @property-read User|null $creator
  * @property-read Collection<int, ExamSchedule> $schedules
  * @property-read Collection<int, HallTicket> $hallTickets
+ * @property-read Collection<int, MarkSheet> $markSheets
+ * @property-read Collection<int, Mark> $marks
+ * @property-read Collection<int, Result> $results
  *
  * @implements VisibleTo<Exam>
  */
@@ -81,6 +84,24 @@ class Exam extends Model implements VisibleTo
     public function hallTickets(): HasMany
     {
         return $this->hasMany(HallTicket::class);
+    }
+
+    /** @return HasMany<MarkSheet, $this> */
+    public function markSheets(): HasMany
+    {
+        return $this->hasMany(MarkSheet::class);
+    }
+
+    /** @return HasMany<Mark, $this> */
+    public function marks(): HasMany
+    {
+        return $this->hasMany(Mark::class);
+    }
+
+    /** @return HasMany<Result, $this> */
+    public function results(): HasMany
+    {
+        return $this->hasMany(Result::class);
     }
 
     /**

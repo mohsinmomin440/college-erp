@@ -8,7 +8,7 @@
                 Dry run (check the file, save nothing)
             </label>
             <div class="flex justify-end gap-2">
-                <x-ui.button variant="secondary" :href="route($backRoute)" wire:navigate>Back</x-ui.button>
+                <x-ui.button variant="secondary" :href="$backUrl ?? route($backRoute)" wire:navigate>Back</x-ui.button>
                 <x-ui.button type="submit" loading="import">{{ $dryRun ? 'Check file' : 'Import' }}</x-ui.button>
             </div>
         </form>

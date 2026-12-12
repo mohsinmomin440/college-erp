@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Exams\VerifyHallTicketController;
+use App\Http\Controllers\Exams\VerifyResultController;
 use App\Http\Controllers\Fees\RazorpayWebhookController;
 use App\Http\Controllers\Fees\VerifyReceiptController;
 use App\Livewire\Admissions\ApplyForm;
@@ -16,6 +17,8 @@ Route::get('/receipts/{receipt}/verify', VerifyReceiptController::class)->whereN
     ->middleware(['signed', 'throttle:60,1'])->name('receipts.verify');
 
 // Public verification endpoints (HMAC-signed token).
+Route::get('/verify/result/{token}', VerifyResultController::class)
+    ->middleware('throttle:60,1')->name('verify.result');
 Route::get('/verify/hall-ticket/{token}', VerifyHallTicketController::class)
     ->middleware('throttle:60,1')->name('verify.hall-ticket');
 
