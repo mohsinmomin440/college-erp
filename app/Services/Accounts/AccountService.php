@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Accounts;
 
 use App\Enums\EmploymentStatus;
+use App\Enums\ExamStatus;
+use App\Enums\MarkStatus;
 use App\Enums\RoleName;
 use App\Enums\SessionStatus;
 use App\Enums\UserStatus;
@@ -12,6 +14,7 @@ use App\Events\StaffInvited;
 use App\Exceptions\Domain\LastSuperAdminException;
 use App\Exceptions\Domain\StaffActionNotAllowedException;
 use App\Models\AttendanceSession;
+use App\Models\MarkSheet;
 use App\Models\User;
 use App\Services\Auth\AuthAuditService;
 use App\Services\Auth\PasswordResetService;
@@ -111,6 +114,24 @@ final class AccountService
 
             if ($pending > 0) {
                 $blockers[] = $pending.' attendance session(s) started but not submitted';
+            }
+
+            $unverifiedMarks = MarkSheet::query()
+                ->whereIn('status', [MarkStatus::Draft, MarkStatus::Submitted, MarkStatus::Returned])
+                ->whereHas('exam', fn ($q) => $q->whereIn('status', [ExamStatus::MarksEntry, ExamStatus::Verification]))
+                ->whereExists(function ($q) use ($facultyId): void {
+                    $q->selectRaw('1')
+                        ->from('subject_allocations as sa')
+                        ->join('exams as e', 'e.academic_year_id', '=', 'sa.academic_year_id')
+                        ->whereColumn('e.id', 'mark_sheets.exam_id')
+                        ->whereColumn('sa.subject_id', 'mark_sheets.subject_id')
+                        ->whereColumn('sa.division_id', 'mark_sheets.division_id')
+                        ->where('sa.faculty_id', $facultyId);
+                })
+                ->count();
+
+            if ($unverifiedMarks > 0) {
+                $blockers[] = $unverifiedMarks.' unverified mark sheet(s)';
             }
         }
 

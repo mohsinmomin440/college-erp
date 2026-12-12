@@ -72,7 +72,11 @@ class Subject extends Model implements HasDependents
 
     public function dependents(): array
     {
-        return ['subject allocations' => $this->allocations()];
+        return [
+            'subject allocations' => $this->allocations(),
+            'exam schedules' => $this->hasMany(ExamSchedule::class),
+            'marks' => $this->hasMany(Mark::class),
+        ];
     }
 
     public function displayName(): string

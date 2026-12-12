@@ -122,6 +122,36 @@ class Student extends Model implements VisibleTo
         return $this->hasMany(StudentFee::class);
     }
 
+    /** @return HasMany<HallTicket, $this> */
+    public function hallTickets(): HasMany
+    {
+        return $this->hasMany(HallTicket::class);
+    }
+
+    /** @return HasMany<Result, $this> */
+    public function results(): HasMany
+    {
+        return $this->hasMany(Result::class);
+    }
+
+    /** @return HasMany<CgpaSnapshot, $this> */
+    public function cgpaSnapshots(): HasMany
+    {
+        return $this->hasMany(CgpaSnapshot::class);
+    }
+
+    /** @return HasMany<RevaluationRequest, $this> */
+    public function revaluationRequests(): HasMany
+    {
+        return $this->hasMany(RevaluationRequest::class);
+    }
+
+    /** @return HasMany<CertificateRequest, $this> */
+    public function certificateRequests(): HasMany
+    {
+        return $this->hasMany(CertificateRequest::class);
+    }
+
     /** @return BelongsToMany<Guardian, $this> */
     public function guardians(): BelongsToMany
     {

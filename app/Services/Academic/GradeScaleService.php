@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Academic;
 
 use App\Models\GradeScale;
+use App\Services\Exams\GradeCalculator;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Checks that the grade scale covers 0–100 % without holes (bands are stored
@@ -12,6 +14,38 @@ use App\Models\GradeScale;
  */
 final class GradeScaleService
 {
+    public const CACHE_KEY = 'erp.grade_scales';
+
+    /**
+     * Cached bands sorted highest min_percent first, stored in integer hundredths.
+     *
+     * @return list<array{min_h: int, max_h: int, grade: string, point_h: int, is_pass: bool}>
+     */
+    public function bands(): array
+    {
+        /** @var list<array{min_h: int, max_h: int, grade: string, point_h: int, is_pass: bool}> $bands */
+        $bands = Cache::rememberForever(self::CACHE_KEY, function (): array {
+            return GradeScale::query()
+                ->orderByDesc('min_percent')
+                ->get(['min_percent', 'max_percent', 'grade', 'grade_point', 'is_pass'])
+                ->map(fn (GradeScale $band): array => [
+                    'min_h' => GradeCalculator::toHundredths((string) $band->min_percent),
+                    'max_h' => GradeCalculator::toHundredths((string) $band->max_percent),
+                    'grade' => $band->grade,
+                    'point_h' => GradeCalculator::toHundredths((string) $band->grade_point),
+                    'is_pass' => $band->is_pass,
+                ])
+                ->all();
+        });
+
+        return $bands;
+    }
+
+    public function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
     /**
      * Human-readable gaps, e.g. "No grade for 40.00 – 44.99 %". Empty when complete.
      *

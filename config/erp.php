@@ -37,6 +37,11 @@ return [
     'exams' => [
         'atkt_limit' => 2,
         'block_hall_ticket_if_defaulter' => true,
+        'revaluation_window_days' => 15,
+    ],
+
+    'certificates' => [
+        'tc_deactivate_after_days' => 0,
     ],
 
     'leave' => [
