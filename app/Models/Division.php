@@ -96,6 +96,7 @@ class Division extends Model implements HasDependents
             'students' => $this->students()->withTrashed(),
             'enrollment records' => $this->enrollments(),
             'timetable entries' => TimetableEntry::query()->where('division_id', $this->id),
+            'mark sheets' => $this->hasMany(MarkSheet::class),
         ];
     }
 

@@ -47,6 +47,11 @@ abstract class BaseImportPage extends Component
 
     abstract protected function backRoute(): string;
 
+    protected function backUrl(): string
+    {
+        return route($this->backRoute());
+    }
+
     abstract protected function pageTitle(): string;
 
     abstract protected function description(): string;
@@ -92,6 +97,7 @@ abstract class BaseImportPage extends Component
             'headings' => $this->headings(),
             'notes' => $this->notes(),
             'backRoute' => $this->backRoute(),
+            'backUrl' => $this->backUrl(),
             'description' => $this->description(),
         ])->title($this->pageTitle());
     }

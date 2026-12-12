@@ -140,11 +140,15 @@ final class ExamService
 
             $locked->forceFill(['status' => $target])->save();
 
+            if ($target === ExamStatus::MarksEntry) {
+                app(MarksService::class)->openSheetsForExam($locked);
+            }
+
             activity('audit')->performedOn($locked)->causedBy($actor)->event('status_changed')
                 ->withProperties(['from' => $from->value, 'to' => $target->value])
                 ->log('Exam moved from '.$from->label().' to '.$target->label());
 
-            return $locked;
+            return $exam->refresh();
         });
     }
 

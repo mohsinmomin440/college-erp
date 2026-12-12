@@ -25,7 +25,7 @@
     </div>
 
     <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        @foreach (['schedule' => 'Schedule', 'hall-tickets' => 'Hall tickets'] as $key => $label)
+        @foreach (['schedule' => 'Schedule', 'hall-tickets' => 'Hall tickets', 'mark-sheets' => 'Mark sheets', 'results' => 'Results'] as $key => $label)
             <button type="button" wire:click="$set('tab', '{{ $key }}')"
                 @class([
                     'rounded-lg px-3 py-1.5 text-sm font-medium transition',
@@ -134,6 +134,104 @@
                 </x-ui.table>
             @endif
         </x-ui.card>
+    @elseif ($tab === 'mark-sheets')
+        <x-ui.card title="Mark sheets" description="One mark sheet per scheduled subject × division. All sheets must be Verified before computing results.">
+            @if ($markSheets->isEmpty())
+                <x-ui.empty-state title="No mark sheets created yet" description="Mark sheets are created automatically when the exam transitions to Marks Entry." />
+            @else
+                <x-ui.table>
+                    <x-slot:head>
+                        <th scope="col" class="px-4 py-3">Subject</th>
+                        <th scope="col" class="px-4 py-3">Division</th>
+                        <th scope="col" class="px-4 py-3">Status</th>
+                        <th scope="col" class="px-4 py-3">Submitted / Verified</th>
+                        <th scope="col" class="px-4 py-3 text-right">Open</th>
+                    </x-slot:head>
+                    @foreach ($markSheets as $sheet)
+                        <tr>
+                            <td class="px-4 py-3 font-medium">{{ $sheet->subject->label() }}</td>
+                            <td class="px-4 py-3">{{ $sheet->division->name }}</td>
+                            <td class="px-4 py-3">
+                                <x-ui.badge :color="$sheet->status->color()">{{ $sheet->status->label() }}</x-ui.badge>
+                                @if (($missingCounts[$sheet->id] ?? 0) > 0)
+                                    <span class="ml-1 text-xs text-rose-600">({{ $missingCounts[$sheet->id] }} missing)</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-500">
+                                @if ($sheet->verified_at)
+                                    Verified by {{ $sheet->verifier?->name }} on {{ $sheet->verified_at->format($dateFmt) }}
+                                @elseif ($sheet->submitted_at)
+                                    Submitted by {{ $sheet->submitter?->name }} on {{ $sheet->submitted_at->format($dateFmt) }}
+                                @else
+                                    Pending faculty entry
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="{{ route('marks.sheet', $sheet) }}" wire:navigate class="text-xs font-medium text-indigo-600 hover:underline">View</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
+            @endif
+        </x-ui.card>
+    @elseif ($tab === 'results')
+        <x-ui.card title="Exam results" description="Compute results while in Verification, review them, and publish (Admin only).">
+            <x-slot:actions>
+                @if ($exam->type->producesResult() && $exam->status === App\Enums\ExamStatus::Verification)
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button size="sm" variant="secondary" wire:click="computeResults" loading="computeResults">Compute results</x-ui.button>
+                        @if ($canPublish)
+                            <x-ui.button size="sm" variant="success" x-on:click="$dispatch('open-modal', 'confirm-publish')">Publish results</x-ui.button>
+                        @endif
+                    </div>
+                @endif
+            </x-slot:actions>
+
+            @if (! $exam->type->producesResult())
+                <x-ui.empty-state title="No SGPA results for {{ $exam->type->label() }} exams" description="Internal and Practical exams record marks only and do not compute SGPA/CGPA results." />
+            @elseif ($results->isEmpty())
+                <x-ui.empty-state title="Results not computed yet" description="Verify all mark sheets and move the exam to Verification, then click Compute results." />
+            @else
+                <x-ui.table>
+                    <x-slot:head>
+                        <th scope="col" class="px-4 py-3">Enrollment</th>
+                        <th scope="col" class="px-4 py-3">Student</th>
+                        <th scope="col" class="px-4 py-3 text-right">Total</th>
+                        <th scope="col" class="px-4 py-3 text-right">%</th>
+                        <th scope="col" class="px-4 py-3 text-right">SGPA</th>
+                        <th scope="col" class="px-4 py-3">Status</th>
+                        <th scope="col" class="px-4 py-3 text-right">Actions</th>
+                    </x-slot:head>
+                    @foreach ($results as $result)
+                        <tr>
+                            <td class="px-4 py-3 font-medium">{{ $result->student->enrollment_no }}</td>
+                            <td class="px-4 py-3">
+                                <div>{{ $result->student->user->name }}</div>
+                                @if ($result->withheld_reason)
+                                    <p class="text-xs text-rose-600">Withheld: {{ $result->withheld_reason }}</p>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums">{{ $result->total_marks }} / {{ $result->max_marks }}</td>
+                            <td class="px-4 py-3 text-right tabular-nums">{{ $result->percentage }}%</td>
+                            <td class="px-4 py-3 text-right tabular-nums font-medium">{{ $result->sgpa ?? '—' }}</td>
+                            <td class="px-4 py-3"><x-ui.badge :color="$result->result_status->color()">{{ $result->result_status->label() }}</x-ui.badge></td>
+                            <td class="px-4 py-3 text-right space-x-2">
+                                @if ($result->isPublishedAndVisible())
+                                    <a href="{{ route('results.marksheet', $result) }}" target="_blank" class="text-xs font-medium text-indigo-600 hover:underline">Marksheet PDF</a>
+                                @endif
+                                @if ($canWithhold)
+                                    @if ($result->result_status === $withheldStatus)
+                                        <button type="button" wire:click="releaseWithhold({{ $result->id }})" class="text-xs font-medium text-emerald-600 hover:underline">Release</button>
+                                    @else
+                                        <button type="button" wire:click="startWithhold({{ $result->id }})" class="text-xs font-medium text-amber-600 hover:underline">Withhold</button>
+                                    @endif
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
+            @endif
+        </x-ui.card>
     @endif
 
     <x-ui.modal :name="App\Livewire\Exams\ExamShow::SCHEDULE_MODAL" :title="$editingScheduleId ? 'Edit scheduled paper' : 'Schedule paper'" max-width="lg">
@@ -166,4 +264,23 @@
             </div>
         </form>
     </x-ui.modal>
+
+    <x-ui.modal :name="App\Livewire\Exams\ExamShow::WITHHOLD_MODAL" title="Withhold student result" max-width="md">
+        <form wire:submit="saveWithhold" class="space-y-4" novalidate>
+            <x-form.textarea name="withholdReason" label="Reason for withholding" wire:model="withholdReason" rows="3" required />
+            <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', @js(App\Livewire\Exams\ExamShow::WITHHOLD_MODAL))">Cancel</x-ui.button>
+                <x-ui.button type="submit" variant="danger" loading="saveWithhold">Withhold result</x-ui.button>
+            </div>
+        </form>
+    </x-ui.modal>
+
+    <x-ui.confirm
+        name="confirm-publish"
+        title="Publish exam results?"
+        message="Publishing locks all mark sheets and results, updates CGPA snapshots, and notifies students and primary parents."
+        confirm-label="Publish now"
+        variant="success"
+        action="publishResults"
+    />
 </div>

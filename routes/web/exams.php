@@ -3,8 +3,14 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Exams\HallTicketController;
+use App\Http\Controllers\Exams\MarksheetController;
 use App\Livewire\Exams\ExamIndex;
 use App\Livewire\Exams\ExamShow;
+use App\Livewire\Exams\MarkSheetEditor;
+use App\Livewire\Exams\MarksImportPage;
+use App\Livewire\Exams\MarksIndex;
+use App\Livewire\Exams\MyResults;
+use App\Livewire\Exams\VerifyQueue;
 use Illuminate\Support\Facades\Route;
 
 // Exams, Marks, Results & Certificates (Modules 10, 11, 14).
@@ -18,4 +24,25 @@ Route::prefix('exams')->name('exams.')->group(function (): void {
         ->whereNumber('ticket')
         ->middleware('permission:exams.manage|exams.view')
         ->name('hall-tickets.download');
+});
+
+Route::prefix('marks')->name('marks.')->group(function (): void {
+    Route::livewire('/', MarksIndex::class)->middleware('permission:marks.enter')->name('index');
+    Route::livewire('/verify', VerifyQueue::class)->middleware('permission:marks.verify')->name('verify');
+    Route::livewire('/sheets/{sheet}', MarkSheetEditor::class)
+        ->whereNumber('sheet')
+        ->middleware('permission:marks.enter|marks.verify|exams.manage')
+        ->name('sheet');
+    Route::livewire('/sheets/{sheet}/import', MarksImportPage::class)
+        ->whereNumber('sheet')
+        ->middleware('permission:marks.enter')
+        ->name('import');
+});
+
+Route::prefix('results')->name('results.')->group(function (): void {
+    Route::livewire('/me', MyResults::class)->middleware('permission:results.view')->name('me');
+    Route::get('/{result}/marksheet', MarksheetController::class)
+        ->whereNumber('result')
+        ->middleware('permission:results.view')
+        ->name('marksheet');
 });

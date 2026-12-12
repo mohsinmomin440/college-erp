@@ -172,7 +172,7 @@ final class HallTicketService
                 ->withProperties(['reason' => $trimmed, 'blocked_reasons' => $locked->blocked_reasons])
                 ->log('Hall ticket '.$locked->ticket_no.' override issued');
 
-            return $locked;
+            return $ticket->refresh();
         });
     }
 

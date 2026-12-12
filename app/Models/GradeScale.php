@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Contracts\HasDependents;
 use App\Models\Concerns\HasAuditTrail;
+use App\Services\Academic\GradeScaleService;
 use Database\Factories\GradeScaleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,12 @@ class GradeScale extends Model implements HasDependents
 {
     /** @use HasFactory<GradeScaleFactory> */
     use HasAuditTrail, HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => app(GradeScaleService::class)->flush());
+        static::deleted(fn () => app(GradeScaleService::class)->flush());
+    }
 
     protected function casts(): array
     {
