@@ -24,6 +24,9 @@
             @if (Route::has('students.id-card'))
                 <x-ui.button size="sm" variant="secondary" :href="route('students.id-card', $student)" target="_blank">ID card (PDF)</x-ui.button>
             @endif
+            @can('exportData', $student)
+                <x-ui.button size="sm" variant="secondary" :href="route('students.export', $student)">Export data (ZIP)</x-ui.button>
+            @endcan
             @can('update', $student)
                 <x-ui.button size="sm" variant="secondary" :href="route('students.edit', $student)" wire:navigate>Edit</x-ui.button>
                 @if ($invited && $student->user->email)

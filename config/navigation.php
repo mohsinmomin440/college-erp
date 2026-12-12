@@ -82,6 +82,7 @@ return [
             ['label' => 'Reports', 'route' => 'reports.index', 'icon' => 'chart-bar', 'permission' => 'reports.view'],
             ['label' => 'Roles & Permissions', 'route' => 'admin.roles.index', 'icon' => 'key', 'permission' => 'roles.manage', 'match' => ['admin.roles.*', 'admin.users.roles']],
             ['label' => 'Settings', 'route' => 'settings.index', 'icon' => 'cog', 'permission' => 'settings.manage'],
+            ['label' => 'System Health', 'route' => 'system.health', 'icon' => 'shield', 'permission' => 'settings.manage'],
             ['label' => 'Audit Log', 'route' => 'audit.index', 'icon' => 'shield', 'permission' => 'audit.view'],
         ],
     ],

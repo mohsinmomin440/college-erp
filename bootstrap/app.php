@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\ApiResponse;
 use App\Support\Toast;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -53,6 +54,8 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: [ForceJsonResponse::class],
             append: ['throttle:api'],
         );
+
+        $middleware->web(append: [SecurityHeaders::class]);
 
         // Every signed-in page (roadmap 9.1). AuthenticateSession logs out other
         // devices when the password changes.

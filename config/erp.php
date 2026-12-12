@@ -114,4 +114,9 @@ return [
         'current_year_id' => null,
         'current_semester_id' => null,
     ],
+
+    'backup' => [
+        'mysqldump_path' => env('MYSQLDUMP_PATH', 'mysqldump'),
+        'keep_days' => 14,
+    ],
 ];

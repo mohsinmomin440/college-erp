@@ -13,6 +13,7 @@ use App\Models\Division;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\AcademicContext;
+use App\Support\DataMask;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,9 +42,19 @@ final class StudentIndex extends BaseDataTable
 
     protected function columns(): array
     {
+        /** @var User $actor */
+        $actor = auth()->user();
+        $full = DataMask::canSeeFullPersonalData($actor);
+
         return [
             Column::make('enrollment_no', 'Enrollment no.')->sortable()->searchable(),
             Column::make('user.name', 'Name')->searchable(),
+            Column::make('phone', 'Mobile')->searchable($full)->format(fn (Model $s): string => $s instanceof Student
+                ? ($full ? ($s->phone ?? '—') : DataMask::phone($s->phone))
+                : '—'),
+            Column::make('user.email', 'Email')->searchable($full)->format(fn (Model $s): string => $s instanceof Student
+                ? ($full ? ($s->user->email ?? '—') : DataMask::email($s->user->email))
+                : '—'),
             Column::make('course', 'Course · Sem')->format(fn (Model $s): string => $s instanceof Student ? $s->course->code.' · '.$s->currentSemester->number : ''),
             Column::make('division.name', 'Div'),
             Column::make('category', 'Category')->format(fn (Model $s): string => $s->getAttribute('category')->label()),

@@ -41,6 +41,7 @@ final class MyLeave extends Component
 
     public function apply(LeaveService $leave): void
     {
+        abort_unless($this->actor()->can('leave.apply'), 403);
         $student = $this->student() ?? abort(403);
         $validated = $this->validate([
             'from_date' => ['required', 'date'],
@@ -65,6 +66,7 @@ final class MyLeave extends Component
 
     public function cancel(int $leaveId, LeaveService $leave): void
     {
+        abort_unless($this->actor()->can('leave.apply'), 403);
         $request = LeaveRequest::query()->where('student_id', $this->student()?->id)->findOrFail($leaveId);
 
         try {

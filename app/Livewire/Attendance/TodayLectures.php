@@ -37,6 +37,7 @@ final class TodayLectures extends Component
 
     public function open(int $entryId, AttendanceService $attendance): void
     {
+        abort_unless($this->actor()->can('attendance.mark'), 403);
         $faculty = $this->facultyOrFail();
         $entry = TimetableEntry::query()->with(['allocation', 'period'])->where('faculty_id', $faculty->id)->findOrFail($entryId);
 
@@ -45,6 +46,7 @@ final class TodayLectures extends Component
 
     public function openExtra(AttendanceService $attendance): void
     {
+        abort_unless($this->actor()->can('attendance.mark'), 403);
         $faculty = $this->facultyOrFail();
         $this->validate([
             'extra_allocation_id' => ['required', 'integer', Rule::exists('subject_allocations', 'id')->where('faculty_id', $faculty->id)],
@@ -80,12 +82,17 @@ final class TodayLectures extends Component
         }
     }
 
-    private function faculty(): ?Faculty
+    private function actor(): User
     {
         /** @var User $user */
         $user = auth()->user();
 
-        return $user->faculty()->first();
+        return $user;
+    }
+
+    private function faculty(): ?Faculty
+    {
+        return $this->actor()->faculty()->first();
     }
 
     private function facultyOrFail(): Faculty

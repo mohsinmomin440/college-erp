@@ -50,6 +50,7 @@ final class MarkSession extends Component
 
     public function setAll(string $status): void
     {
+        $this->authorize('mark', $this->session());
         $value = (AttendanceStatus::tryFrom($status) ?? abort(404))->value;
 
         foreach (array_keys($this->statuses) as $id) {
@@ -61,6 +62,8 @@ final class MarkSession extends Component
 
     public function invert(): void
     {
+        $this->authorize('mark', $this->session());
+
         foreach ($this->statuses as $id => $status) {
             $this->statuses[$id] = match ($status) {
                 AttendanceStatus::Present->value, AttendanceStatus::Late->value => AttendanceStatus::Absent->value,
@@ -107,7 +110,10 @@ final class MarkSession extends Component
 
     public function refreshRoll(): void
     {
-        foreach ($this->session()->records()->where('via_qr', true)->pluck('student_id') as $id) {
+        $session = $this->session();
+        $this->authorize('mark', $session);
+
+        foreach ($session->records()->where('via_qr', true)->pluck('student_id') as $id) {
             $this->statuses[$id] = AttendanceStatus::Present->value;
         }
     }

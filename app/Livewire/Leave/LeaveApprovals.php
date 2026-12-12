@@ -51,6 +51,7 @@ final class LeaveApprovals extends Component
 
     private function decide(int $leaveId, bool $approve, LeaveService $leave): void
     {
+        abort_unless($this->actor()->can('leave.approve'), 403);
         $request = $this->query()->findOrFail($leaveId);
 
         try {

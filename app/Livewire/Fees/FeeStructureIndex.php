@@ -17,6 +17,7 @@ use App\Support\AcademicContext;
 use App\Support\Toast;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -28,6 +29,7 @@ final class FeeStructureIndex extends BaseDataTable
 {
     public const MODAL = 'generate-invoices';
 
+    #[Locked]
     public ?int $generatingId = null;
 
     public function mount(): void
