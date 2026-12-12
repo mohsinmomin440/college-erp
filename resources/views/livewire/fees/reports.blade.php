@@ -1,10 +1,26 @@
 @php($money = fn (int $paise) => App\Support\Money::ofPaise($paise)->format())
 <div class="space-y-4">
-    <nav class="flex flex-wrap gap-2" aria-label="Report">
-        @foreach ($tabs as $key => $label)
-            <button type="button" wire:click="$set('tab', '{{ $key }}')" @class(['rounded-lg px-3 py-1.5 text-sm font-medium', 'bg-indigo-600 text-white' => $tab === $key, 'bg-slate-100 dark:bg-slate-800' => $tab !== $key])>{{ $label }}</button>
-        @endforeach
-    </nav>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <nav class="flex flex-wrap gap-2" aria-label="Report">
+            @foreach ($tabs as $key => $label)
+                <button type="button" wire:click="$set('tab', '{{ $key }}')" @class(['rounded-lg px-3 py-1.5 text-sm font-medium', 'bg-indigo-600 text-white' => $tab === $key, 'bg-slate-100 dark:bg-slate-800' => $tab !== $key])>{{ $label }}</button>
+            @endforeach
+        </nav>
+
+        @can('reports.view')
+            <div class="flex items-center gap-3 text-xs font-medium">
+                @php($hubKey = match ($tab) {
+                    'defaulters' => 'fees.defaulters',
+                    'heads' => 'fees.head-wise',
+                    'forecast' => 'fees.forecast',
+                    'reconciliation' => 'fees.reconciliation',
+                    default => 'fees.collection',
+                })
+                <a href="{{ route('reports.show', $hubKey) }}" wire:navigate class="text-indigo-600 hover:underline dark:text-indigo-400">PDF / Hub export →</a>
+                <a href="{{ route('reports.index') }}" wire:navigate class="text-slate-600 hover:text-indigo-600 dark:text-slate-300">Reports Hub</a>
+            </div>
+        @endcan
+    </div>
 
     @if (in_array($tab, ['collection', 'reconciliation'], true))
         <div class="flex flex-wrap items-end gap-3">
