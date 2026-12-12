@@ -45,28 +45,13 @@ final class MarksService
             return;
         }
 
-        $divisionIds = Division::query()
-            ->where('academic_year_id', $exam->academic_year_id)
-            ->where('semester_id', $exam->semester_id)
-            ->where(function ($q) use ($exam): void {
-                $q->where('is_active', true)
-                    ->orWhereHas('enrollments', fn ($e) => $e->where('academic_year_id', $exam->academic_year_id)
-                        ->where('semester_id', $exam->semester_id)
-                        ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained]));
-            })
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+        foreach ($this->sheetKeys($exam, $subjectIds) as [$subjectId, $divisionId]) {
+            $sheet = MarkSheet::query()->firstOrCreate(
+                ['exam_id' => $exam->id, 'subject_id' => $subjectId, 'division_id' => $divisionId],
+                ['status' => MarkStatus::Draft],
+            );
 
-        foreach ($subjectIds as $subjectId) {
-            foreach ($divisionIds as $divisionId) {
-                $sheet = MarkSheet::query()->firstOrCreate(
-                    ['exam_id' => $exam->id, 'subject_id' => $subjectId, 'division_id' => $divisionId],
-                    ['status' => MarkStatus::Draft],
-                );
-
-                $this->ensureDraftRows($sheet);
-            }
+            $this->ensureDraftRows($sheet);
         }
     }
 
@@ -81,7 +66,21 @@ final class MarksService
         $sheet->loadMissing('exam:id,academic_year_id,semester_id,type');
         $exam = $sheet->exam;
 
-        $query = Student::query()
+        if ($exam->type === ExamType::Supplementary) {
+            $candidates = $this->exams->supplementaryCandidates($exam->semester_id, [$sheet->subject_id]);
+            $ids = array_keys(array_filter(
+                $candidates,
+                fn (array $c): bool => $c['division_id'] === $sheet->division_id,
+            ));
+
+            return Student::query()
+                ->with('user:id,name')
+                ->whereIn('id', $ids === [] ? [0] : $ids)
+                ->orderBy('enrollment_no')
+                ->get();
+        }
+
+        return Student::query()
             ->with('user:id,name')
             ->where('status', '!=', StudentStatus::Dropped->value)
             ->whereHas('enrollments', fn ($q) => $q
@@ -89,14 +88,81 @@ final class MarksService
                 ->where('semester_id', $exam->semester_id)
                 ->where('division_id', $sheet->division_id)
                 ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained]))
-            ->orderBy('enrollment_no');
+            ->orderBy('enrollment_no')
+            ->get();
+    }
 
+    /**
+     * Students whose marks produce a result: everyone with a mark row in the
+     * exam except dropped students (who are not on any roster either).
+     *
+     * @return list<int>
+     */
+    public function resultStudentIds(Exam $exam): array
+    {
+        return Mark::query()
+            ->join('students', 'students.id', '=', 'marks.student_id')
+            ->where('marks.exam_id', $exam->id)
+            ->whereNull('students.deleted_at')
+            ->where('students.status', '!=', StudentStatus::Dropped->value)
+            ->distinct()
+            ->orderBy('marks.student_id')
+            ->pluck('marks.student_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    /**
+     * (subject, division) pairs that need a mark sheet.
+     * Regular exams: every scheduled subject × every division of the exam's year
+     * and semester. Supplementary: only where a student who failed that subject
+     * sat the semester (that division may belong to an earlier year).
+     *
+     * @param  list<int>  $subjectIds
+     * @return list<array{0: int, 1: int}>
+     */
+    private function sheetKeys(Exam $exam, array $subjectIds): array
+    {
         if ($exam->type === ExamType::Supplementary) {
-            $failedIds = $this->exams->studentsWithFailedSubjects($exam->semester_id, [$sheet->subject_id]);
-            $query->whereIn('id', $failedIds === [] ? [0] : $failedIds);
+            $keys = [];
+
+            foreach ($subjectIds as $subjectId) {
+                $divisions = array_unique(array_column(
+                    $this->exams->supplementaryCandidates($exam->semester_id, [$subjectId]),
+                    'division_id',
+                ));
+                sort($divisions);
+
+                foreach ($divisions as $divisionId) {
+                    $keys[] = [$subjectId, (int) $divisionId];
+                }
+            }
+
+            return $keys;
         }
 
-        return $query->get();
+        $divisionIds = Division::query()
+            ->where('academic_year_id', $exam->academic_year_id)
+            ->where('semester_id', $exam->semester_id)
+            ->where(function ($q) use ($exam): void {
+                $q->where('is_active', true)
+                    ->orWhereHas('enrollments', fn ($e) => $e->where('academic_year_id', $exam->academic_year_id)
+                        ->where('semester_id', $exam->semester_id)
+                        ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained]));
+            })
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $keys = [];
+
+        foreach ($subjectIds as $subjectId) {
+            foreach ($divisionIds as $divisionId) {
+                $keys[] = [$subjectId, $divisionId];
+            }
+        }
+
+        return $keys;
     }
 
     /**

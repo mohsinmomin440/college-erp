@@ -104,7 +104,7 @@ final class ExamScheduleService
                 throw new ExamException('Maximum marks must be greater than zero.');
             }
 
-            $this->assertNoClashes($lockedExam, $schedule?->id, $date, $startTime, $endTime, $room);
+            $this->assertNoClashes($lockedExam, $subject, $schedule?->id, $date, $startTime, $endTime, $room);
 
             $row = $schedule ?? new ExamSchedule(['exam_id' => $lockedExam->id]);
             $row->fill([
@@ -140,6 +140,7 @@ final class ExamScheduleService
 
     private function assertNoClashes(
         Exam $exam,
+        Subject $subject,
         ?int $ignoreScheduleId,
         Carbon $date,
         string $startTime,
@@ -191,14 +192,18 @@ final class ExamScheduleService
             }
         }
 
-        // Rule 4: room capacity must accommodate enrolled students in this semester + year.
+        // Rule 4: room capacity must accommodate the students sitting this paper:
+        // the semester's enrolled students, or for a supplementary exam only those
+        // who failed this subject.
         if ($room !== null) {
-            $enrolled = StudentEnrollment::query()
-                ->where('academic_year_id', $exam->academic_year_id)
-                ->where('semester_id', $exam->semester_id)
-                ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained])
-                ->whereHas('student')
-                ->count();
+            $enrolled = $exam->type === ExamType::Supplementary
+                ? count($this->exams->studentsWithFailedSubjects($exam->semester_id, [$subject->id]))
+                : StudentEnrollment::query()
+                    ->where('academic_year_id', $exam->academic_year_id)
+                    ->where('semester_id', $exam->semester_id)
+                    ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained])
+                    ->whereHas('student')
+                    ->count();
 
             if ($enrolled > $room->capacity) {
                 throw new ExamException(sprintf(

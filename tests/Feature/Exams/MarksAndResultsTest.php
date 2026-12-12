@@ -231,7 +231,7 @@ it('handles late-added students, blocks publish when missing or stale, computes 
     // Idempotent compute (3×)
     $compute->execute($exam);
     $compute->execute($exam);
-    (new ComputeResultsJob($exam))->handle($compute);
+    app()->call([new ComputeResultsJob($exam), 'handle']);
     expect(Result::query()->where('exam_id', $exam->id)->count())->toBe(2);
 
     $result1 = Result::query()->where('exam_id', $exam->id)->where('student_id', $this->student1->id)->firstOrFail();

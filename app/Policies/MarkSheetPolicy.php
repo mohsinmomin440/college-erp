@@ -53,10 +53,10 @@ final class MarkSheetPolicy
             return false;
         }
 
-        $yearId = (int) $sheet->exam()->value('academic_year_id');
-
+        // A division belongs to one academic year, so (subject, division) pins the
+        // allocation. A supplementary sheet can use an earlier year's division,
+        // so the exam's own year is deliberately not compared.
         return SubjectAllocation::query()
-            ->where('academic_year_id', $yearId)
             ->where('subject_id', $sheet->subject_id)
             ->where('division_id', $sheet->division_id)
             ->where('faculty_id', $facultyId)

@@ -73,6 +73,10 @@ final class RevaluationService
             throw new ExamException('This subject was not examined in this exam sitting and cannot be revalued here.');
         }
 
+        if ($mark->is_absent) {
+            throw new ExamException('Revaluation is not available for a paper the student was absent in.');
+        }
+
         $exists = RevaluationRequest::query()
             ->where('student_id', $result->student_id)
             ->where('exam_id', $result->exam_id)
@@ -173,6 +177,10 @@ final class RevaluationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($mark->is_absent) {
+                throw new ExamException('Revaluation is not available for a paper the student was absent in.');
+            }
+
             [, $validatedExternal] = $this->marks->validateValues(
                 $mark->internal_marks,
                 $newExternal,
@@ -188,7 +196,7 @@ final class RevaluationService
             $oldExternal = $mark->external_marks;
             $oldH = GradeCalculator::tryParseHundredths($oldExternal);
             $newH = GradeCalculator::toHundredths($validatedExternal);
-            $unchanged = ! $mark->is_absent && $oldH === $newH;
+            $unchanged = $oldH === $newH;
 
             if ($unchanged) {
                 $locked->forceFill([
@@ -230,7 +238,7 @@ final class RevaluationService
                 'changed_by' => $actor->id,
             ]);
 
-            $this->compute->recomputeSinglePublished($locked->exam, $locked->student_id);
+            $this->compute->recomputeSinglePublished($locked->exam, $locked->student_id, $locked->subject_id);
             $this->cgpa->refreshFromSemester($locked->student_id, $locked->exam->semester, $locked->exam);
 
             $locked->forceFill([

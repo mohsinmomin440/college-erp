@@ -30,6 +30,7 @@ final class PublishResultsAction
     public function __construct(
         private readonly MarksService $marks,
         private readonly CgpaSnapshotService $cgpa,
+        private readonly ComputeResultsAction $compute,
     ) {}
 
     /**
@@ -81,12 +82,10 @@ final class PublishResultsAction
                 }
             }
 
-            $expectedStudentIds = Mark::query()
-                ->where('exam_id', $locked->id)
-                ->distinct()
-                ->pluck('student_id')
-                ->map(fn ($id): int => (int) $id)
-                ->all();
+            $expectedStudentIds = $this->marks->resultStudentIds($locked);
+
+            // A student dropped after the last compute must not get a published result.
+            $this->compute->pruneStale($locked, $expectedStudentIds);
 
             $results = Result::query()
                 ->where('exam_id', $locked->id)

@@ -25,10 +25,12 @@ use App\Services\Core\UploadService;
 use App\Services\Fees\FeeLedgerService;
 use App\Support\Money;
 use App\Support\VerificationToken;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Student certificates workflow (Module 14, §5.2):
@@ -44,6 +46,9 @@ final class CertificateService
         private readonly PdfService $pdf,
         private readonly UploadService $uploads,
     ) {}
+
+    /** @var list<Upload> PDFs written during the running transaction */
+    private array $storedInTransaction = [];
 
     /**
      * @throws CertificateException
@@ -193,7 +198,7 @@ final class CertificateService
      */
     public function issue(CertificateRequest $request, User $actor): CertificateRequest
     {
-        $issued = DB::transaction(function () use ($request, $actor): CertificateRequest {
+        $issued = $this->transactionWithFileCleanup(function () use ($request, $actor): CertificateRequest {
             /** @var CertificateRequest $locked */
             $locked = CertificateRequest::query()
                 ->with(['student.user', 'student.course.department', 'student.currentSemester', 'student.academicYear', 'result.exam', 'result.semester', 'result.subjects.subject'])
@@ -255,7 +260,7 @@ final class CertificateService
      */
     public function reissue(CertificateRequest $request, User $actor): CertificateRequest
     {
-        DB::transaction(function () use ($request, $actor): void {
+        $this->transactionWithFileCleanup(function () use ($request, $actor): void {
             /** @var CertificateRequest $locked */
             $locked = CertificateRequest::query()
                 ->with(['student.user', 'student.course.department', 'student.currentSemester', 'student.academicYear', 'result.exam', 'result.semester', 'result.subjects.subject'])
@@ -319,6 +324,30 @@ final class CertificateService
         }
     }
 
+    /**
+     * Run $work in a transaction. A PDF stored inside it is a file on disk that
+     * a rollback cannot undo, so delete it when the transaction fails.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    private function transactionWithFileCleanup(Closure $work): mixed
+    {
+        $this->storedInTransaction = [];
+
+        try {
+            return DB::transaction($work);
+        } catch (Throwable $e) {
+            $this->uploads->deleteFiles(...$this->storedInTransaction);
+
+            throw $e;
+        } finally {
+            $this->storedInTransaction = [];
+        }
+    }
+
     private function renderAndStorePdf(CertificateRequest $cert, User $actor): Upload
     {
         $bytes = $this->pdf->render('pdf.certificate', [
@@ -332,7 +361,7 @@ final class CertificateService
 
         $fileName = str_replace('/', '-', (string) $cert->certificate_no).'-copy'.$cert->copy_no.'.pdf';
 
-        return $this->uploads->storeContents(
+        $upload = $this->uploads->storeContents(
             $bytes,
             $fileName,
             'application/pdf',
@@ -340,5 +369,8 @@ final class CertificateService
             $cert,
             $actor->id,
         );
+        $this->storedInTransaction[] = $upload;
+
+        return $upload;
     }
 }
