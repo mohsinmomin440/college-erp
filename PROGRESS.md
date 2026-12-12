@@ -32,7 +32,7 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 5 done. Next: Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics, not started.
+Phase 6 done. Next: Phase 7 — API, Hardening, Docs, Polish, not started.
 Phase 5 acceptance: mandatory tests 10, 11 (exact golden values in integer hundredths), and 15 pass (`tests/Unit/Exams`, `tests/Feature/Exams`); exam schedules enforce all 4 clash rules; hall tickets and marksheets and certificates carry HMAC-SHA256 signed QR verification URLs; TC blocks on dues and triggers post-grace deactivation; all Phase 5 checks (`pint`, `phpstan` at 0 errors, full `pest` suite) green.
 Phase 3 acceptance: mandatory tests 1–4 and 9 pass (`tests/Feature/Attendance`, `tests/Feature/Timetable`,
 `tests/Unit/Attendance`); the shortage alert fires once per 7 days; the QR token expires after 60 s.
@@ -130,3 +130,4 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-12 — Phase 5 — exams, schedules, hall tickets, marks, GradeCalculator, results, marksheets, revaluation, certificates, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 475 tests / 2212 assertions. Branch `phase-5-exams`.
 - 2026-12-12 — Phase 5 review fixes — supplementary exams for promoted ATKT students and later years, revaluation carried into supplementary results/CGPA (one subject re-graded), absent papers not revaluable, dropped students excluded from results, certificate PDF cleanup on rollback, escaped import notes — lint ✅, Larastan ✅ (0 errors), Pest ✅ 483 tests / 2253 assertions.
 - 2026-12-12 — Phase 6 — notices (scheduled, pinned, attachments, SafeMarkdown, bell & notification preferences), assignments & study materials (`FileScanner`), system settings (+ PDF logo `_header` partial) & audit log diff viewer, unified Reports Hub (15 reports, sync & >2,000-row queued exports, `exports:prune`, `RiskScoreService` + `RiskReportService`), and 6 role dashboards with Chart.js (`CommunicationDemoSeeder`); fixed `AttendanceService::label()` lazy-loading `SubjectAllocation::$division` — lint ✅, Larastan ✅ (0 errors), Pest ✅ 513 tests / 2695 assertions, `npm run build` ✅. Branch `phase-6-dashboards`.
+- 2026-12-12 — Phase 6 review fixes — risk score now counts only pending assignments from the evaluated academic year (`pendingCountsForStudents($ids, $yearId)`), regression test added; "Current phase" line updated — lint ✅, Larastan ✅ (0 errors), Pest ✅ 514 tests / 2698 assertions.
