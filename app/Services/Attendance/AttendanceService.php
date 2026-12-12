@@ -12,6 +12,7 @@ use App\Exceptions\Domain\AttendanceException;
 use App\Models\AttendanceOverride;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
+use App\Models\Division;
 use App\Models\Faculty;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
@@ -58,13 +59,13 @@ final class AttendanceService
                 ->where('faculty_id', $faculty->id)->on($date)->get()
                 ->each(function (TimetableEntry $entry) use ($rows, $sessions): void {
                     $session = $sessions->first(fn (AttendanceSession $s): bool => $s->subject_allocation_id === $entry->subject_allocation_id && $s->period_id === $entry->period_id);
-                    $rows->push(['entry' => $entry, 'session' => $session, 'period' => $entry->period, 'label' => $this->label($entry->allocation, $entry->batch?->name)]);
+                    $rows->push(['entry' => $entry, 'session' => $session, 'period' => $entry->period, 'label' => $this->label($entry->allocation, $entry->division, $entry->batch?->name)]);
                 });
         }
 
         foreach ($sessions as $session) {
             if (! $rows->contains(fn (array $r): bool => $r['session']?->id === $session->id)) {
-                $rows->push(['entry' => null, 'session' => $session, 'period' => $session->period, 'label' => $this->label($session->allocation, $session->batch?->name)]);
+                $rows->push(['entry' => null, 'session' => $session, 'period' => $session->period, 'label' => $this->label($session->allocation, $session->division, $session->batch?->name)]);
             }
         }
 
@@ -297,8 +298,8 @@ final class AttendanceService
             ->first();
     }
 
-    private function label(SubjectAllocation $allocation, ?string $batch): string
+    private function label(SubjectAllocation $allocation, Division $division, ?string $batch): string
     {
-        return $allocation->subject->code.' '.$allocation->subject->name.' · '.$allocation->division->label().($batch ? ' · '.$batch : '');
+        return $allocation->subject->code.' '.$allocation->subject->name.' · '.$division->label().($batch ? ' · '.$batch : '');
     }
 }

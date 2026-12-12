@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Contracts\VisibleTo;
+use App\Enums\NotificationCategory;
 use App\Enums\RoleName;
 use App\Enums\UserStatus;
 use App\Models\Concerns\HasAuditTrail;
@@ -41,6 +42,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $last_login_at
  * @property string|null $last_login_ip
  * @property string $locale
+ * @property array{mail?: array<string, bool>}|null $notification_settings
  * @property-read Faculty|null $faculty
  * @property-read StaffProfile|null $staffProfile
  *
@@ -69,6 +71,7 @@ class User extends Authenticatable implements VisibleTo
             'two_factor_confirmed_at' => 'datetime',
             'invited_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'notification_settings' => 'array',
         ];
     }
 
@@ -110,6 +113,25 @@ class User extends Authenticatable implements VisibleTo
     public function passwordHistories(): HasMany
     {
         return $this->hasMany(PasswordHistory::class);
+    }
+
+    /** @return HasMany<NoticeRead, $this> */
+    public function noticeReads(): HasMany
+    {
+        return $this->hasMany(NoticeRead::class);
+    }
+
+    public function wantsMailFor(NotificationCategory|string $category): bool
+    {
+        $enum = $category instanceof NotificationCategory ? $category : NotificationCategory::tryFrom($category);
+        $key = $enum !== null ? $enum->value : (string) $category;
+        $configured = $this->notification_settings['mail'][$key] ?? null;
+
+        if ($configured !== null) {
+            return (bool) $configured;
+        }
+
+        return $enum?->defaultMailEnabled() ?? true;
     }
 
     /**

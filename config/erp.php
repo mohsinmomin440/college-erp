@@ -13,6 +13,16 @@ declare(strict_types=1);
 */
 
 return [
+    'college' => [
+        'name' => env('APP_NAME', 'College ERP'),
+        'short_name' => 'ERP',
+        'address' => '',
+        'phone' => '',
+        'email' => '',
+        'website' => '',
+        'logo_upload_id' => null,
+    ],
+
     'attendance' => [
         'min_percent' => 75,
         'warn_buffer' => 5,

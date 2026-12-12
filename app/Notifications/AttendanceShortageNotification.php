@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Notifications\Concerns\MailAndDatabase;
@@ -25,6 +26,11 @@ final class AttendanceShortageNotification extends Notification implements Shoul
         public readonly float $percent,
         public readonly float $minimum,
     ) {}
+
+    public function category(): NotificationCategory
+    {
+        return NotificationCategory::Attendance;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {

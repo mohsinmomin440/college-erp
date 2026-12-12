@@ -19,12 +19,12 @@
 </style>
 </head>
 <body>
-    <table>
-        <tr>
-            <td><h1>{{ $college }}</h1><div class="muted">Fee {{ strtolower($receipt->type->label()) }}</div></td>
-            <td class="right" style="width: 120pt;"><img src="{{ $qr }}" alt="" style="width: 80pt; height: 80pt;"><div class="muted" style="font-size: 6.5pt;">Scan to verify</div></td>
-        </tr>
-    </table>
+    @include('pdf._header', [
+        'headingSize' => '13pt',
+        'bordered' => false,
+        'subtitle' => 'Fee '.strtolower($receipt->type->label()),
+        'qrSize' => '80pt',
+    ])
 
     <div class="title">{{ $receipt->type->label() }} {{ $receipt->receipt_no }}</div>
     <table class="info">

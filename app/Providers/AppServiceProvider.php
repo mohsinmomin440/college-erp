@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\FileScanner;
 use App\Models\AcademicYear;
 use App\Models\Admission;
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
 use App\Models\AttendanceSession;
 use App\Models\Batch;
 use App\Models\CertificateRequest;
@@ -19,6 +22,7 @@ use App\Models\GradeScale;
 use App\Models\HallTicket;
 use App\Models\Holiday;
 use App\Models\MarkSheet;
+use App\Models\Notice;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Receipt;
@@ -28,24 +32,30 @@ use App\Models\Room;
 use App\Models\Semester;
 use App\Models\Student;
 use App\Models\StudentFee;
+use App\Models\StudyMaterial;
 use App\Models\Subject;
 use App\Models\SubjectAllocation;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Policies\AcademicPolicy;
 use App\Policies\AdmissionPolicy;
+use App\Policies\AssignmentPolicy;
+use App\Policies\AssignmentSubmissionPolicy;
 use App\Policies\AttendanceSessionPolicy;
 use App\Policies\CertificatePolicy;
 use App\Policies\ExamPolicy;
 use App\Policies\FeePolicy;
 use App\Policies\HallTicketPolicy;
 use App\Policies\MarkSheetPolicy;
+use App\Policies\NoticePolicy;
 use App\Policies\ResultPolicy;
 use App\Policies\RevaluationPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StudentPolicy;
+use App\Policies\StudyMaterialPolicy;
 use App\Policies\TimetablePolicy;
 use App\Policies\UserPolicy;
+use App\Services\Core\NullFileScanner;
 use App\Services\Core\NumberSequenceService;
 use App\Services\Core\SettingsService;
 use App\Services\Fees\Gateways\PaymentGateway;
@@ -67,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
         // Scoped = one instance per request (safe for queues/Octane, cached within a request).
         $this->app->scoped(SettingsService::class);
         $this->app->singleton(NumberSequenceService::class);
+        $this->app->singleton(FileScanner::class, NullFileScanner::class);
         $this->app->singleton(Navigation::class);
         $this->app->singleton(PaymentGateway::class, fn (): RazorpayGateway => new RazorpayGateway(
             (string) config('services.razorpay.key'),
@@ -104,6 +115,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Result::class, ResultPolicy::class);
         Gate::policy(RevaluationRequest::class, RevaluationPolicy::class);
         Gate::policy(CertificateRequest::class, CertificatePolicy::class);
+        Gate::policy(Notice::class, NoticePolicy::class);
+        Gate::policy(Assignment::class, AssignmentPolicy::class);
+        Gate::policy(AssignmentSubmission::class, AssignmentSubmissionPolicy::class);
+        Gate::policy(StudyMaterial::class, StudyMaterialPolicy::class);
 
         foreach ([FeeHead::class, FeeStructure::class, StudentFee::class, Receipt::class, Payment::class] as $model) {
             Gate::policy($model, FeePolicy::class);

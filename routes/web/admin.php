@@ -5,10 +5,11 @@ declare(strict_types=1);
 use App\Livewire\Admin\Roles\RoleEdit;
 use App\Livewire\Admin\Roles\RoleIndex;
 use App\Livewire\Admin\Roles\UserRoles;
+use App\Livewire\Dashboards\AdminDashboard;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
-    Route::view('/dashboard', 'dashboards.admin')
+    Route::get('/dashboard', AdminDashboard::class)
         ->middleware('role:super-admin|admin')
         ->name('dashboard');
 

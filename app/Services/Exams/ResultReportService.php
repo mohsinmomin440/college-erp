@@ -6,10 +6,12 @@ namespace App\Services\Exams;
 
 use App\Enums\ExamStatus;
 use App\Enums\ResultStatus;
+use App\Enums\StudentStatus;
 use App\Models\Exam;
 use App\Models\Result;
 use App\Models\ResultSubject;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Exam result analytics (Module 11, §5.3):
@@ -138,6 +140,94 @@ final class ResultReportService
         return [
             'provisional' => $exam->status !== ExamStatus::Published,
             'rows' => $rows,
+        ];
+    }
+
+    /**
+     * CGPA distribution across published exams (uses latest published snapshot per student
+     * when $examId is null so multi-semester students are counted once, Phase 6D §6.1).
+     *
+     * @param  list<int>|null  $departmentIds
+     * @return array{total: int, average_cgpa: ?string, buckets: list<array{band: string, label: string, min_h: int, max_h: int, count: int, percent: float}>}
+     */
+    public function cgpaDistribution(
+        ?int $academicYearId = null,
+        ?int $courseId = null,
+        ?array $departmentIds = null,
+        ?int $examId = null,
+    ): array {
+        $bands = [
+            ['band' => '9.00-10.00', 'label' => '9.00 – 10.00 (Outstanding)', 'min_h' => 900, 'max_h' => 1000, 'count' => 0, 'percent' => 0.0],
+            ['band' => '8.00-8.99', 'label' => '8.00 – 8.99 (Distinction)', 'min_h' => 800, 'max_h' => 899, 'count' => 0, 'percent' => 0.0],
+            ['band' => '7.00-7.99', 'label' => '7.00 – 7.99 (First Class)', 'min_h' => 700, 'max_h' => 799, 'count' => 0, 'percent' => 0.0],
+            ['band' => '6.00-6.99', 'label' => '6.00 – 6.99 (Higher Second)', 'min_h' => 600, 'max_h' => 699, 'count' => 0, 'percent' => 0.0],
+            ['band' => '5.00-5.99', 'label' => '5.00 – 5.99 (Second Class)', 'min_h' => 500, 'max_h' => 599, 'count' => 0, 'percent' => 0.0],
+            ['band' => '4.00-4.99', 'label' => '4.00 – 4.99 (Pass)', 'min_h' => 400, 'max_h' => 499, 'count' => 0, 'percent' => 0.0],
+            ['band' => '<4.00', 'label' => '< 4.00 (Below Pass)', 'min_h' => 0, 'max_h' => 399, 'count' => 0, 'percent' => 0.0],
+        ];
+
+        if ($departmentIds === []) {
+            return ['total' => 0, 'average_cgpa' => null, 'buckets' => $bands];
+        }
+
+        $raw = DB::table('cgpa_snapshots as cs')
+            ->join('exams as e', 'e.id', '=', 'cs.exam_id')
+            ->join('students as st', 'st.id', '=', 'cs.student_id')
+            ->join('courses as c', 'c.id', '=', 'st.course_id')
+            ->join('semesters as sem', 'sem.id', '=', 'cs.semester_id')
+            ->where('e.status', ExamStatus::Published->value)
+            ->whereNotNull('cs.cgpa')
+            ->whereNull('st.deleted_at')
+            ->whereNotIn('st.status', [StudentStatus::Dropped->value, StudentStatus::TcIssued->value])
+            ->when($examId !== null, fn ($q) => $q->where('cs.exam_id', $examId))
+            ->when($examId === null && $academicYearId !== null, fn ($q) => $q->where('e.academic_year_id', $academicYearId))
+            ->when($courseId !== null, fn ($q) => $q->where('st.course_id', $courseId))
+            ->when($departmentIds !== null, fn ($q) => $q->whereIn('c.department_id', $departmentIds))
+            ->orderByDesc('sem.number')
+            ->orderByDesc('cs.id')
+            ->get(['cs.student_id', 'cs.cgpa']);
+
+        /** @var array<int, int> $perStudentH */
+        $perStudentH = [];
+
+        foreach ($raw as $row) {
+            $sid = (int) $row->student_id;
+
+            if ($examId === null && isset($perStudentH[$sid])) {
+                continue;
+            }
+
+            $perStudentH[$sid] = GradeCalculator::toHundredths((string) $row->cgpa);
+        }
+
+        $total = count($perStudentH);
+
+        if ($total === 0) {
+            return ['total' => 0, 'average_cgpa' => null, 'buckets' => $bands];
+        }
+
+        $sumH = 0;
+
+        foreach ($perStudentH as $cgpaH) {
+            $sumH += $cgpaH;
+
+            foreach ($bands as $i => $b) {
+                if ($cgpaH >= $b['min_h'] && $cgpaH <= $b['max_h']) {
+                    $bands[$i]['count']++;
+
+                    break;
+                }
+            }
+        }
+
+        foreach ($bands as $i => $b) {
+            $bands[$i]['percent'] = round(($b['count'] / $total) * 100, 1);
+        }
+
+        return [
+            'total' => $total,
+            'average_cgpa' => GradeCalculator::formatHundredths(GradeCalculator::roundHalfUp($sumH, $total)),
+            'buckets' => $bands,
         ];
     }
 }

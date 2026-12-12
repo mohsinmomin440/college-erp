@@ -22,12 +22,17 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
   - [x] 5A — exams, schedule (4 clash rules, capacity), hall tickets (defaulter/attendance block + Admin override, PDF + QR) (2026-12-12)
   - [x] 5B — mark sheets workflow, GradeCalculator (pure integer hundredths), results (compute job + idempotent merge + publish), marksheets (PDF + HMAC QR) (2026-12-12)
   - [x] 5C — revaluation requests, certificates (TC no-dues, frozen PDFs, duplicate reissue, daily TC deactivation job), rank list & subject analysis reports, seeder (2026-12-12)
-- [ ] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics
+- [x] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics (2026-12-12)
+  - [x] 6A — Notices (all/role/department/course/division audience, scheduling, pinning, SafeMarkdown), notification bell (30s poll), notification center & preferences (2026-12-12)
+  - [x] 6B — Assignments (create/edit/delete, canonical batch-aware roster, replace before due, late once, graded lock, FileScanner, submissions & grading), study materials library (2026-12-12)
+  - [x] 6C — System settings UI (+ college logo in PDF `_header` partial, reset defaults, queued test email), audit log viewer & diff modal + dual-gated Excel export (2026-12-12)
+  - [x] 6D — Unified Reports Hub (15 reports), sync & queued (>2,000 rows) Excel/PDF exports (`exports:prune`), `AdmissionReportService`, attendance/CGPA extensions, pure `RiskScoreService` + `RiskReportService` (`/reports/at-risk`) (2026-12-12)
+  - [x] 6E — 6 role dashboards (`Admin`, `HOD`, `Faculty`, `Accountant`, `Student`, `Parent`) with Chart.js (`charts.js`), 5-min aggregate caching, `CommunicationDemoSeeder` (2026-12-12)
 - [ ] Phase 7 — API, Hardening, Docs, Polish
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 5 done. Next: Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics, not started.
+Phase 6 done. Next: Phase 7 — API, Hardening, Docs, Polish, not started.
 Phase 5 acceptance: mandatory tests 10, 11 (exact golden values in integer hundredths), and 15 pass (`tests/Unit/Exams`, `tests/Feature/Exams`); exam schedules enforce all 4 clash rules; hall tickets and marksheets and certificates carry HMAC-SHA256 signed QR verification URLs; TC blocks on dues and triggers post-grace deactivation; all Phase 5 checks (`pint`, `phpstan` at 0 errors, full `pest` suite) green.
 Phase 3 acceptance: mandatory tests 1–4 and 9 pass (`tests/Feature/Attendance`, `tests/Feature/Timetable`,
 `tests/Unit/Attendance`); the shortage alert fires once per 7 days; the QR token expires after 60 s.
@@ -105,6 +110,14 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - **Seeders:** `ExamDemoSeeder` (idempotent demo exam, schedules, hall tickets, mark sheets, results, and pending certificate).
 - **Review fixes:** `ExamService::supplementaryCandidates()` drives the supplementary roster, mark sheets, hall tickets and room capacity (promoted ATKT students, later-year exams); `ComputeResultsAction::recomputeSinglePublished()` re-grades only the revalued subject and carries it into later supplementary results; `MarksService::resultStudentIds()` + `ComputeResultsAction::pruneStale()` keep dropped students out of compute/publish; certificate PDFs are deleted on rollback; import notes escaped. Tests: `tests/Feature/Exams/SupplementaryAndRevaluationFixesTest.php`.
 
+## Phase 6 — what exists
+- **Tables & columns:** `notices`, `notice_reads`, `users.notification_settings`, `assignments`, `assignment_submissions`, `study_materials`.
+- **Enums:** `AudienceType`, `NotificationCategory`, `ReportCategory`, `RiskLevel`.
+- **Logic:** `Support\SafeMarkdown` (raw HTML stripped), `Contracts\FileScanner` → `Services\Core\NullFileScanner`, `Services\Notices\{NoticeAudience,NoticeService}`, `Services\Notifications\{NotificationDispatcher,NotificationPreferenceService}`, `Jobs\PublishNoticesJob` (every 5 min), `Services\Assignments\{AssignmentService,SubmissionService,StudyMaterialService}`, `Services\Core\{SettingsManager,PdfService::collegeLogoDataUri}`, `Mail\TestMail`, `Services\Admissions\AdmissionReportService`, `Services\Attendance\AttendanceReportService::{subjectWise,monthWise,overallPercentsForStudents}`, `Services\Exams\ResultReportService::cgpaDistribution`, `Reports\{ReportRegistry,Contracts\Report,Classes\*}` (15 reports), `Services\Reports\{ReportExportService,RiskScoreService,RiskReportService}`, `Jobs\ExportReportJob`, `Console\Commands\PruneExportsCommand` (`exports:prune` daily 03:00), `Services\Dashboard\{Admin,Hod,Faculty,Accountant,Student}DashboardService`, `resources/js/charts.js` + `components/ui/chart.blade.php`.
+- **Access:** `NoticePolicy`, `AssignmentPolicy`, `AssignmentSubmissionPolicy`, `StudyMaterialPolicy`; `settings.manage` (Super Admin only), `audit.view` (export gated by `audit.view` + `reports.export`), `reports.view` + per-report role/department scoping, parent `?student_id`/`?child` ownership validation (403 on tamper).
+- **UI:** `/notices`, `/notices/manage`, `/notices/{notice}`, notification bell + `/notifications` + `/account/notifications/preferences`; `/assignments`, `/assignments/me`, `/assignments/{assignment}`, `/materials`, `/materials/me`; `/settings`, `/audit`; `/reports`, `/reports/at-risk`, `/reports/{key}`, `/reports/exports/{upload}`; `/admin|hod|faculty|accountant|student|parent/dashboard`.
+- **Seeders:** `CommunicationDemoSeeder` (idempotent demo notices, assignments, graded/pending submissions, study material PDFs).
+
 ## Log
 <!-- YYYY-MM-DD — phase/task — what was done — tests status -->
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
@@ -116,3 +129,5 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-11 — Phase 4 — fees: setup, invoices, counter + Razorpay payments, receipts with QR, fines, concessions, refunds, reminders, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 457 tests / 1930 assertions. Branch `phase-4-fees`.
 - 2026-12-12 — Phase 5 — exams, schedules, hall tickets, marks, GradeCalculator, results, marksheets, revaluation, certificates, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 475 tests / 2212 assertions. Branch `phase-5-exams`.
 - 2026-12-12 — Phase 5 review fixes — supplementary exams for promoted ATKT students and later years, revaluation carried into supplementary results/CGPA (one subject re-graded), absent papers not revaluable, dropped students excluded from results, certificate PDF cleanup on rollback, escaped import notes — lint ✅, Larastan ✅ (0 errors), Pest ✅ 483 tests / 2253 assertions.
+- 2026-12-12 — Phase 6 — notices (scheduled, pinned, attachments, SafeMarkdown, bell & notification preferences), assignments & study materials (`FileScanner`), system settings (+ PDF logo `_header` partial) & audit log diff viewer, unified Reports Hub (15 reports, sync & >2,000-row queued exports, `exports:prune`, `RiskScoreService` + `RiskReportService`), and 6 role dashboards with Chart.js (`CommunicationDemoSeeder`); fixed `AttendanceService::label()` lazy-loading `SubjectAllocation::$division` — lint ✅, Larastan ✅ (0 errors), Pest ✅ 513 tests / 2695 assertions, `npm run build` ✅. Branch `phase-6-dashboards`.
+- 2026-12-12 — Phase 6 review fixes — risk score now counts only pending assignments from the evaluated academic year (`pendingCountsForStudents($ids, $yearId)`), regression test added; "Current phase" line updated — lint ✅, Larastan ✅ (0 errors), Pest ✅ 514 tests / 2698 assertions.

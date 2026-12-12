@@ -34,6 +34,11 @@ return [
             ['label' => 'My Attendance', 'route' => 'attendance.me', 'icon' => 'check-circle', 'permission' => 'attendance.view', 'roles' => ['student']],
             ['label' => 'Leave', 'route' => 'leave.index', 'icon' => 'calendar', 'permission' => 'leave.apply', 'roles' => ['student']],
             ['label' => 'Leave Approvals', 'route' => 'leave.approvals', 'icon' => 'inbox', 'permission' => 'leave.approve', 'match' => ['leave.approvals']],
+            ['label' => 'Assignments', 'route' => 'assignments.index', 'icon' => 'clipboard', 'roles' => ['super-admin', 'admin', 'hod', 'faculty'], 'match' => ['assignments.index', 'assignments.show']],
+            ['label' => 'My Assignments', 'route' => 'assignments.me', 'icon' => 'clipboard', 'permission' => 'assignments.submit', 'roles' => ['student']],
+            ['label' => 'Assignments', 'route' => 'assignments.me', 'icon' => 'clipboard', 'permission' => 'assignments.view', 'roles' => ['parent']],
+            ['label' => 'Study Materials', 'route' => 'materials.index', 'icon' => 'document', 'roles' => ['super-admin', 'admin', 'hod', 'faculty'], 'match' => ['materials.index']],
+            ['label' => 'Study Materials', 'route' => 'materials.me', 'icon' => 'document', 'permission' => 'assignments.submit', 'roles' => ['student']],
             ['label' => 'Exams', 'route' => 'exams.index', 'icon' => 'clipboard', 'permission' => 'exams.manage', 'match' => ['exams.*']],
             ['label' => 'My Marks', 'route' => 'marks.index', 'icon' => 'pencil', 'permission' => 'marks.enter', 'match' => ['marks.index', 'marks.sheet', 'marks.import']],
             ['label' => 'Verify Marks', 'route' => 'marks.verify', 'icon' => 'check-circle', 'permission' => 'marks.verify'],
@@ -62,6 +67,13 @@ return [
             ['label' => 'Fee Structures', 'route' => 'fees.structures', 'icon' => 'clipboard', 'permission' => 'fees.structure.view', 'match' => ['fees.structures*', 'fees.heads']],
             ['label' => 'Fee Approvals', 'route' => 'fees.approvals', 'icon' => 'inbox', 'permission' => 'fees.refund.approve'],
             ['label' => 'Fee Reports', 'route' => 'fees.reports', 'icon' => 'chart-bar', 'permission' => 'fees.collect'],
+        ],
+    ],
+    [
+        'group' => 'Communication',
+        'items' => [
+            ['label' => 'Notices', 'route' => 'notices.index', 'icon' => 'megaphone', 'permission' => 'notices.view', 'match' => ['notices.index', 'notices.show']],
+            ['label' => 'Manage Notices', 'route' => 'notices.manage', 'icon' => 'pencil', 'permission' => 'notices.manage', 'match' => ['notices.manage']],
         ],
     ],
     [

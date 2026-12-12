@@ -103,6 +103,7 @@ class SubjectAllocation extends Model implements HasDependents, VisibleTo
         return [
             'timetable entries' => TimetableEntry::query()->where('subject_allocation_id', $this->id),
             'attendance sessions' => AttendanceSession::query()->where('subject_allocation_id', $this->id),
+            'assignments' => Assignment::query()->where('subject_allocation_id', $this->id),
         ];
     }
 
