@@ -52,7 +52,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => ($ttl = env('SANCTUM_TOKEN_EXPIRATION')) !== null && $ttl !== '' ? (int) $ttl : 43200,
 
     /*
     |--------------------------------------------------------------------------

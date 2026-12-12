@@ -167,6 +167,19 @@ final class AttendanceService
     }
 
     /**
+     * Save the roll without marking the session as submitted (draft save for API).
+     * If already submitted within the edit window, preserves submitted_at.
+     *
+     * @param  array<int|string, string>  $statuses  student id => AttendanceStatus value
+     *
+     * @throws AttendanceException
+     */
+    public function saveDraft(AttendanceSession $session, array $statuses, User $actor, ?string $topic = null): AttendanceSession
+    {
+        return $this->persistRoll($session, $statuses, $topic, markSubmitted: false);
+    }
+
+    /**
      * Save the roll. Re-submitting updates the same rows (never duplicates).
      *
      * @param  array<int|string, string>  $statuses  student id => AttendanceStatus value (missing students get their default)
@@ -175,7 +188,30 @@ final class AttendanceService
      */
     public function submit(AttendanceSession $session, array $statuses, User $actor, ?string $topic = null): AttendanceSession
     {
-        return DB::transaction(function () use ($session, $statuses, $topic): AttendanceSession {
+        return $this->persistRoll($session, $statuses, $topic, markSubmitted: true);
+    }
+
+    public function sessionState(?AttendanceSession $session): string
+    {
+        if ($session === null) {
+            return 'not_started';
+        }
+
+        if (! $this->isEditable($session)) {
+            return 'locked';
+        }
+
+        return $session->submitted_at !== null ? 'submitted' : 'draft';
+    }
+
+    /**
+     * @param  array<int|string, string>  $statuses
+     *
+     * @throws AttendanceException
+     */
+    private function persistRoll(AttendanceSession $session, array $statuses, ?string $topic, bool $markSubmitted): AttendanceSession
+    {
+        return DB::transaction(function () use ($session, $statuses, $topic, $markSubmitted): AttendanceSession {
             /** @var AttendanceSession $session */
             $session = AttendanceSession::query()->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
 
@@ -199,9 +235,17 @@ final class AttendanceService
                 $rows[] = ['session_id' => $session->id, 'student_id' => $studentId, 'status' => $status->value, 'created_at' => $now, 'updated_at' => $now];
             }
 
-            AttendanceRecord::query()->upsert($rows, ['session_id', 'student_id'], ['status', 'updated_at']);
+            if ($rows !== []) {
+                AttendanceRecord::query()->upsert($rows, ['session_id', 'student_id'], ['status', 'updated_at']);
+            }
 
-            $session->forceFill(['submitted_at' => $session->submitted_at ?? $now, 'topic' => $topic ?? $session->topic])->save();
+            $updates = ['topic' => $topic ?? $session->topic];
+
+            if ($markSubmitted) {
+                $updates['submitted_at'] = $session->submitted_at ?? $now;
+            }
+
+            $session->forceFill($updates)->save();
 
             return $session;
         });

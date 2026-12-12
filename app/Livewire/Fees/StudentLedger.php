@@ -25,7 +25,6 @@ use App\Support\Money;
 use App\Support\Toast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -93,13 +92,7 @@ final class StudentLedger extends Component
         $this->studentId = $student->id;
 
         // Show today's fines: same idempotent calculation as the nightly job.
-        foreach (StudentFee::query()->where('student_id', $student->id)->whereIn('status', [FeeStatus::Pending, FeeStatus::Partial, FeeStatus::Overdue])->pluck('id') as $id) {
-            DB::transaction(function () use ($ledger, $id): void {
-                $fee = $ledger->lock($id);
-                $ledger->recalculateFines($fee);
-                $ledger->refresh($fee);
-            });
-        }
+        $ledger->refreshStudentInvoices($student);
     }
 
     public function startCollect(?int $invoiceId = null): void

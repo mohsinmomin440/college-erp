@@ -39,9 +39,14 @@ final class AttendanceReportService
      *
      * @return array{subjects: list<array{subject_id: int, code: string, name: string, held: int, attended: int, percent: float|null, band: string}>, overall: array{held: int, attended: int, percent: float|null, band: string}}
      */
-    public function forStudent(Student $student, ?CarbonInterface $from = null, ?CarbonInterface $to = null): array
+    public function forStudent(Student $student, ?CarbonInterface $from = null, ?CarbonInterface $to = null, ?int $academicYearId = null): array
     {
-        $rows = $this->counts(fn (QueryBuilder $q) => $q->where('r.student_id', $student->id), $from, $to);
+        $rows = $this->counts(
+            fn (QueryBuilder $q) => $q->where('r.student_id', $student->id)
+                ->when($academicYearId !== null, fn (QueryBuilder $w) => $w->where('a.academic_year_id', $academicYearId)),
+            $from,
+            $to,
+        );
         $subjects = Subject::query()->whereIn('id', $rows->pluck('subject_id'))->get(['id', 'code', 'name'])->keyBy('id');
         $total = ['present' => 0, 'absent' => 0, 'late' => 0, 'leave' => 0];
         $list = [];

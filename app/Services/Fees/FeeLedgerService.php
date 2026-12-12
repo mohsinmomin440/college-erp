@@ -8,6 +8,7 @@ use App\Enums\FeeStatus;
 use App\Exceptions\Domain\FeeException;
 use App\Models\Concession;
 use App\Models\FeeInstallment;
+use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
 use App\Support\Money;
@@ -21,6 +22,23 @@ use Illuminate\Support\Facades\DB;
  */
 final class FeeLedgerService
 {
+    /** Recalculate today's fines and refresh status for all open invoices of a student. */
+    public function refreshStudentInvoices(Student $student): void
+    {
+        $ids = StudentFee::query()
+            ->where('student_id', $student->id)
+            ->whereIn('status', [FeeStatus::Pending, FeeStatus::Partial, FeeStatus::Overdue])
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            DB::transaction(function () use ($id): void {
+                $fee = $this->lock($id);
+                $this->recalculateFines($fee);
+                $this->refresh($fee);
+            });
+        }
+    }
+
     /** Lock an invoice row and load what the ledger needs. Call inside a transaction. */
     public function lock(StudentFee|int $fee): StudentFee
     {
