@@ -11,9 +11,11 @@ use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Division;
+use App\Models\Exam;
 use App\Models\FeeHead;
 use App\Models\FeeStructure;
 use App\Models\GradeScale;
+use App\Models\HallTicket;
 use App\Models\Holiday;
 use App\Models\Payment;
 use App\Models\Period;
@@ -29,7 +31,9 @@ use App\Models\User;
 use App\Policies\AcademicPolicy;
 use App\Policies\AdmissionPolicy;
 use App\Policies\AttendanceSessionPolicy;
+use App\Policies\ExamPolicy;
 use App\Policies\FeePolicy;
+use App\Policies\HallTicketPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StudentPolicy;
 use App\Policies\TimetablePolicy;
@@ -86,6 +90,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Student::class, StudentPolicy::class);
         Gate::policy(TimetableEntry::class, TimetablePolicy::class);
         Gate::policy(AttendanceSession::class, AttendanceSessionPolicy::class);
+        Gate::policy(Exam::class, ExamPolicy::class);
+        Gate::policy(HallTicket::class, HallTicketPolicy::class);
 
         foreach ([FeeHead::class, FeeStructure::class, StudentFee::class, Receipt::class, Payment::class] as $model) {
             Gate::policy($model, FeePolicy::class);
