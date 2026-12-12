@@ -53,7 +53,8 @@ final class MarksImportPage extends BaseImportPage
         $sheet = $this->targetSheet();
 
         return [
-            'Use the downloaded template for <strong>'.$sheet->subject->label().'</strong> ('.$sheet->division->label().').',
+            // Notes are rendered as HTML: escape every value that comes from the database.
+            'Use the downloaded template for <strong>'.e($sheet->subject->label()).'</strong> ('.e($sheet->division->label()).').',
             '<strong>enrollment_no</strong> must belong to this division’s roster.',
             '<strong>internal</strong>: 0 to '.$sheet->subject->internal_max.' (max 2 decimals).',
             $sheet->exam->type->producesResult()

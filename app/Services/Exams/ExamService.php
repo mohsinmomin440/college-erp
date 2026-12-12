@@ -6,10 +6,12 @@ namespace App\Services\Exams;
 
 use App\Enums\ExamStatus;
 use App\Enums\ExamType;
+use App\Enums\StudentStatus;
 use App\Exceptions\Domain\ExamException;
 use App\Models\AcademicYear;
 use App\Models\Exam;
 use App\Models\Semester;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +162,101 @@ final class ExamService
      */
     public function failedSubjectIds(int $semesterId): array
     {
+        return array_values(array_unique(array_map(
+            fn (array $row): int => $row['subject_id'],
+            $this->latestFailures($semesterId, null),
+        )));
+    }
+
+    /**
+     * Student IDs (not dropped) whose latest published result attempt in any of
+     * $subjectIds for $semesterId is still a failure.
+     *
+     * @param  list<int>  $subjectIds
+     * @return list<int>
+     */
+    public function studentsWithFailedSubjects(int $semesterId, array $subjectIds): array
+    {
+        return array_keys($this->supplementaryCandidates($semesterId, $subjectIds));
+    }
+
+    /**
+     * Who sits a supplementary exam: every student (not dropped) whose latest
+     * published attempt in one of $subjectIds is a failure, with the division of
+     * their latest enrollment in that semester. Enrollment status and academic
+     * year are ignored on purpose: an ATKT student has usually been promoted
+     * (enrollment "promoted"), and the exam may be held in a later year.
+     *
+     * @param  list<int>  $subjectIds
+     * @return array<int, array{division_id: int, subject_ids: list<int>}> keyed by student id
+     */
+    public function supplementaryCandidates(int $semesterId, array $subjectIds): array
+    {
+        if ($subjectIds === []) {
+            return [];
+        }
+
+        /** @var array<int, list<int>> $subjectsByStudent */
+        $subjectsByStudent = [];
+
+        foreach ($this->latestFailures($semesterId, $subjectIds) as $row) {
+            $subjectsByStudent[$row['student_id']][] = $row['subject_id'];
+        }
+
+        if ($subjectsByStudent === []) {
+            return [];
+        }
+
+        $eligible = Student::query()
+            ->whereIn('id', array_keys($subjectsByStudent))
+            ->where('status', '!=', StudentStatus::Dropped->value)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        if ($eligible === []) {
+            return [];
+        }
+
+        // Ordered oldest → newest, so the latest enrollment of the semester wins.
+        $divisions = [];
+        $enrollments = DB::table('student_enrollments as se')
+            ->join('academic_years as ay', 'ay.id', '=', 'se.academic_year_id')
+            ->whereIn('se.student_id', $eligible)
+            ->where('se.semester_id', $semesterId)
+            ->orderBy('ay.start_date')
+            ->orderBy('se.id')
+            ->get(['se.student_id', 'se.division_id']);
+
+        foreach ($enrollments as $enrollment) {
+            $divisions[(int) $enrollment->student_id] = (int) $enrollment->division_id;
+        }
+
+        $candidates = [];
+
+        foreach ($eligible as $studentId) {
+            if (! isset($divisions[$studentId])) {
+                continue;
+            }
+
+            $subjects = array_values(array_unique($subjectsByStudent[$studentId]));
+            sort($subjects);
+            $candidates[$studentId] = ['division_id' => $divisions[$studentId], 'subject_ids' => $subjects];
+        }
+
+        ksort($candidates);
+
+        return $candidates;
+    }
+
+    /**
+     * (student, subject) pairs whose latest published attempt in the semester failed.
+     *
+     * @param  list<int>|null  $subjectIds
+     * @return list<array{student_id: int, subject_id: int}>
+     */
+    private function latestFailures(int $semesterId, ?array $subjectIds): array
+    {
         if (! Schema::hasTable('result_subjects') || ! Schema::hasTable('results')) {
             return [];
         }
@@ -167,6 +264,7 @@ final class ExamService
         return DB::table('result_subjects as rs')
             ->join('results as r', 'r.id', '=', 'rs.result_id')
             ->where('r.semester_id', $semesterId)
+            ->when($subjectIds !== null, fn ($q) => $q->whereIn('rs.subject_id', $subjectIds))
             ->whereNotNull('r.published_at')
             ->where('rs.is_pass', false)
             ->whereNotExists(function ($q): void {
@@ -185,48 +283,9 @@ final class ExamService
                     });
             })
             ->distinct()
-            ->pluck('rs.subject_id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
-    }
-
-    /**
-     * Student IDs whose latest published result attempt in any of $subjectIds
-     * for $semesterId is still a failure.
-     *
-     * @param  list<int>  $subjectIds
-     * @return list<int>
-     */
-    public function studentsWithFailedSubjects(int $semesterId, array $subjectIds): array
-    {
-        if ($subjectIds === [] || ! Schema::hasTable('result_subjects') || ! Schema::hasTable('results')) {
-            return [];
-        }
-
-        return DB::table('result_subjects as rs')
-            ->join('results as r', 'r.id', '=', 'rs.result_id')
-            ->where('r.semester_id', $semesterId)
-            ->whereIn('rs.subject_id', $subjectIds)
-            ->whereNotNull('r.published_at')
-            ->where('rs.is_pass', false)
-            ->whereNotExists(function ($q): void {
-                $q->selectRaw('1')
-                    ->from('result_subjects as rs2')
-                    ->join('results as r2', 'r2.id', '=', 'rs2.result_id')
-                    ->whereColumn('r2.student_id', 'r.student_id')
-                    ->whereColumn('rs2.subject_id', 'rs.subject_id')
-                    ->whereNotNull('r2.published_at')
-                    ->where(function ($w): void {
-                        $w->whereColumn('r2.published_at', '>', 'r.published_at')
-                            ->orWhere(function ($tie): void {
-                                $tie->whereColumn('r2.published_at', '=', 'r.published_at')
-                                    ->whereColumn('r2.id', '>', 'r.id');
-                            });
-                    });
-            })
-            ->distinct()
-            ->pluck('r.student_id')
-            ->map(fn ($id): int => (int) $id)
+            ->get(['r.student_id', 'rs.subject_id'])
+            ->map(fn (object $row): array => ['student_id' => (int) $row->student_id, 'subject_id' => (int) $row->subject_id])
+            ->values()
             ->all();
     }
 }

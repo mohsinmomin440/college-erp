@@ -6,7 +6,7 @@ namespace App\Jobs;
 
 use App\Actions\Exams\ComputeResultsAction;
 use App\Models\Exam;
-use App\Models\Mark;
+use App\Services\Exams\MarksService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,17 +36,12 @@ final class ComputeResultsJob implements ShouldBeUnique, ShouldQueue
         return (string) $this->exam->id;
     }
 
-    public function handle(ComputeResultsAction $compute): void
+    public function handle(ComputeResultsAction $compute, MarksService $marks): void
     {
         $compute->assertComputable($this->exam);
 
-        $studentIds = Mark::query()
-            ->where('exam_id', $this->exam->id)
-            ->distinct()
-            ->orderBy('student_id')
-            ->pluck('student_id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+        $studentIds = $marks->resultStudentIds($this->exam);
+        $compute->pruneStale($this->exam, $studentIds);
 
         foreach (array_chunk($studentIds, 200) as $chunk) {
             $compute->execute($this->exam, $chunk);

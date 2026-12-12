@@ -18,6 +18,7 @@ use App\Models\ResultSubject;
 use App\Models\User;
 use App\Services\Core\SettingsService;
 use App\Services\Exams\GradeCalculator;
+use App\Services\Exams\MarksService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,13 +26,20 @@ use Illuminate\Support\Str;
 /**
  * Computes results and subject outcomes for an External or Supplementary exam
  * (Module 11, §4.4). Idempotent and re-runnable until published.
+ *
+ * @phpstan-type SubjectRow array{subject_id: int, internal: string|null, external: string|null, total: string, total_hundredths: int, max_total: int, is_pass: bool, is_absent: bool, grade: string, grade_point: string, grade_point_hundredths: int, credits: int, credits_earned: int, attempt_no: int}
  */
 final class ComputeResultsAction
 {
-    public function __construct(private readonly SettingsService $settings) {}
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly MarksService $marks,
+    ) {}
 
     /**
      * Compute results for all students (or a chunk of student IDs) of $exam.
+     * Dropped students are skipped; a full run also removes their stale,
+     * unpublished results.
      *
      * @param  list<int>|null  $onlyStudentIds
      *
@@ -44,21 +52,29 @@ final class ComputeResultsAction
 
         $calculator = GradeCalculator::fromScale();
         $atktLimit = $this->settings->int('exams.atkt_limit', 2);
+        $eligibleIds = $this->marks->resultStudentIds($exam);
 
-        $marksQuery = Mark::query()
-            ->with('subject')
-            ->where('exam_id', $exam->id)
-            ->when($onlyStudentIds !== null, fn ($q) => $q->whereIn('student_id', $onlyStudentIds))
-            ->orderBy('student_id')
-            ->orderBy('subject_id');
+        if ($onlyStudentIds === null) {
+            $this->pruneStale($exam, $eligibleIds);
+        } else {
+            $eligibleIds = array_values(array_intersect($eligibleIds, $onlyStudentIds));
+        }
 
         /** @var Collection<int, Collection<int, Mark>> $byStudent */
-        $byStudent = $marksQuery->get()->groupBy('student_id');
+        $byStudent = Mark::query()
+            ->with('subject')
+            ->where('exam_id', $exam->id)
+            ->whereIn('student_id', $eligibleIds === [] ? [0] : $eligibleIds)
+            ->orderBy('student_id')
+            ->orderBy('subject_id')
+            ->get()
+            ->groupBy('student_id');
+
         $count = 0;
 
         foreach ($byStudent as $studentId => $studentMarks) {
             DB::transaction(function () use ($exam, $studentId, $studentMarks, $calculator, $atktLimit): void {
-                $this->computeStudent($exam, (int) $studentId, $studentMarks, $calculator, $atktLimit, allowPublishedRecompute: false);
+                $this->computeStudent($exam, (int) $studentId, $studentMarks, $calculator, $atktLimit);
             });
             $count++;
         }
@@ -67,28 +83,121 @@ final class ComputeResultsAction
     }
 
     /**
-     * Recompute a single student's already-published result after revaluation (§5.1).
+     * Delete unpublished results of students who no longer get one (e.g. dropped
+     * after an earlier compute).
+     *
+     * @param  list<int>  $eligibleIds
      */
-    public function recomputeSinglePublished(Exam $exam, int $studentId): Result
+    public function pruneStale(Exam $exam, array $eligibleIds): int
+    {
+        return DB::transaction(function () use ($exam, $eligibleIds): int {
+            $staleIds = Result::query()
+                ->where('exam_id', $exam->id)
+                ->whereNull('published_at')
+                ->when($eligibleIds !== [], fn ($q) => $q->whereNotIn('student_id', $eligibleIds))
+                ->pluck('id');
+
+            if ($staleIds->isEmpty()) {
+                return 0;
+            }
+
+            ResultSubject::query()->whereIn('result_id', $staleIds)->delete();
+
+            return Result::query()->whereIn('id', $staleIds)->delete();
+        });
+    }
+
+    /**
+     * Revaluation (§5.1): re-grade only $subjectId in the student's published
+     * result for $exam; every other subject keeps its published grade, so a
+     * grade-scale change after publish does not leak into other subjects.
+     * Later published results of the same semester that copied this attempt
+     * (a supplementary result) get the same new row, so the effective result
+     * and therefore CGPA follow the revaluation.
+     *
+     * @throws ExamException
+     */
+    public function recomputeSinglePublished(Exam $exam, int $studentId, int $subjectId): Result
     {
         $calculator = GradeCalculator::fromScale();
         $atktLimit = $this->settings->int('exams.atkt_limit', 2);
 
-        $studentMarks = Mark::query()
-            ->with('subject')
-            ->where('exam_id', $exam->id)
-            ->where('student_id', $studentId)
-            ->orderBy('subject_id')
-            ->get();
+        return DB::transaction(function () use ($exam, $studentId, $subjectId, $calculator, $atktLimit): Result {
+            /** @var Result|null $result */
+            $result = Result::query()
+                ->with('subjects')
+                ->where('student_id', $studentId)
+                ->where('semester_id', $exam->semester_id)
+                ->where('exam_id', $exam->id)
+                ->lockForUpdate()
+                ->first();
 
-        return DB::transaction(fn (): Result => $this->computeStudent(
-            $exam,
-            $studentId,
-            $studentMarks,
-            $calculator,
-            $atktLimit,
-            allowPublishedRecompute: true,
-        ));
+            if ($result === null || $result->published_at === null) {
+                throw new ExamException('Only a published result can be revised.');
+            }
+
+            /** @var Mark $mark */
+            $mark = Mark::query()
+                ->with('subject')
+                ->where('exam_id', $exam->id)
+                ->where('subject_id', $subjectId)
+                ->where('student_id', $studentId)
+                ->firstOrFail();
+
+            $existing = $result->subjects->firstWhere('subject_id', $subjectId);
+            $attempt = $existing !== null ? $existing->attempt_no : 1;
+            $subject = $mark->subject;
+
+            $newRow = [
+                'subject_id' => $subjectId,
+                ...$calculator->subjectOutcome(
+                    $mark->internal_marks,
+                    $mark->external_marks,
+                    $mark->is_absent,
+                    $subject->internal_max,
+                    $subject->external_max,
+                    $subject->internal_pass,
+                    $subject->external_pass,
+                    $subject->total_pass,
+                    $subject->credits,
+                ),
+                'attempt_no' => $attempt,
+            ];
+
+            $rows = $this->rowsFromResult($result);
+            $rows[$subjectId] = $newRow;
+            $this->writeResult($result, $rows, $calculator, $atktLimit, revised: true);
+
+            $later = Result::query()
+                ->with('subjects')
+                ->where('student_id', $studentId)
+                ->where('semester_id', $exam->semester_id)
+                ->whereKeyNot($result->id)
+                ->whereNotNull('published_at')
+                ->where(function ($q) use ($result): void {
+                    $q->where('published_at', '>', $result->published_at)
+                        ->orWhere(fn ($tie) => $tie->where('published_at', $result->published_at)->where('id', '>', $result->id));
+                })
+                ->orderBy('published_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($later as $next) {
+                $copied = $next->subjects->firstWhere('subject_id', $subjectId);
+
+                // Only a copy of this attempt follows; a re-attempt keeps its own marks.
+                if ($copied === null || $copied->attempt_no !== $attempt) {
+                    continue;
+                }
+
+                $nextRows = $this->rowsFromResult($next);
+                $nextRows[$subjectId] = $newRow;
+                $this->writeResult($next, $nextRows, $calculator, $atktLimit, revised: true);
+            }
+
+            return $result->refresh();
+        });
     }
 
     /**
@@ -196,7 +305,6 @@ final class ComputeResultsAction
         Collection $studentMarks,
         GradeCalculator $calculator,
         int $atktLimit,
-        bool $allowPublishedRecompute,
     ): Result {
         /** @var Result|null $existing */
         $existing = Result::query()
@@ -206,10 +314,11 @@ final class ComputeResultsAction
             ->lockForUpdate()
             ->first();
 
-        if (! $allowPublishedRecompute && $existing?->published_at !== null) {
+        if ($existing?->published_at !== null) {
             throw new ResultAlreadyPublishedException('Results for this exam are already published.');
         }
 
+        /** @var array<int, SubjectRow> $priorBySubject */
         $priorBySubject = [];
 
         if ($exam->type === ExamType::Supplementary) {
@@ -224,33 +333,11 @@ final class ComputeResultsAction
                 ->first();
 
             if ($priorResult !== null) {
-                foreach ($priorResult->subjects as $priorSubject) {
-                    $priorBySubject[$priorSubject->subject_id] = $priorSubject;
-                }
+                $priorBySubject = $this->rowsFromResult($priorResult);
             }
         }
 
-        /** @var array<int, array{subject_id: int, internal: string|null, external: string|null, total: string, total_hundredths: int, max_total: int, is_pass: bool, is_absent: bool, grade: string, grade_point: string, grade_point_hundredths: int, credits: int, credits_earned: int, attempt_no: int}> $merged */
-        $merged = [];
-
-        foreach ($priorBySubject as $subjectId => $prior) {
-            $merged[$subjectId] = [
-                'subject_id' => $subjectId,
-                'internal' => $prior->internal,
-                'external' => $prior->external,
-                'total' => $prior->total,
-                'total_hundredths' => GradeCalculator::toHundredths($prior->total),
-                'max_total' => $prior->max_total,
-                'is_pass' => $prior->is_pass,
-                'is_absent' => $prior->is_absent,
-                'grade' => $prior->grade,
-                'grade_point' => $prior->grade_point,
-                'grade_point_hundredths' => GradeCalculator::toHundredths($prior->grade_point),
-                'credits' => $prior->credits,
-                'credits_earned' => $prior->credits_earned,
-                'attempt_no' => $prior->attempt_no,
-            ];
-        }
+        $merged = $priorBySubject;
 
         foreach ($studentMarks as $mark) {
             $subject = $mark->subject;
@@ -265,17 +352,64 @@ final class ComputeResultsAction
                 $subject->total_pass,
                 $subject->credits,
             );
-            $prevAttempt = isset($priorBySubject[$subject->id]) ? $priorBySubject[$subject->id]->attempt_no : 0;
+            $prevAttempt = isset($priorBySubject[$subject->id]) ? $priorBySubject[$subject->id]['attempt_no'] : 0;
 
             $merged[$subject->id] = [
                 'subject_id' => $subject->id,
                 ...$outcome,
-                'attempt_no' => $prevAttempt > 0 ? $prevAttempt + 1 : 1,
+                'attempt_no' => $prevAttempt + 1,
             ];
         }
 
-        ksort($merged);
-        $rows = array_values($merged);
+        $result = $existing ?? new Result([
+            'student_id' => $studentId,
+            'exam_id' => $exam->id,
+            'semester_id' => $exam->semester_id,
+            'verification_id' => (string) Str::ulid(),
+        ]);
+
+        return $this->writeResult($result, $merged, $calculator, $atktLimit, revised: false);
+    }
+
+    /**
+     * @return array<int, SubjectRow>
+     */
+    private function rowsFromResult(Result $result): array
+    {
+        $rows = [];
+
+        foreach ($result->subjects as $subject) {
+            $rows[$subject->subject_id] = [
+                'subject_id' => $subject->subject_id,
+                'internal' => $subject->internal,
+                'external' => $subject->external,
+                'total' => $subject->total,
+                'total_hundredths' => GradeCalculator::toHundredths($subject->total),
+                'max_total' => $subject->max_total,
+                'is_pass' => $subject->is_pass,
+                'is_absent' => $subject->is_absent,
+                'grade' => $subject->grade,
+                'grade_point' => $subject->grade_point,
+                'grade_point_hundredths' => GradeCalculator::toHundredths($subject->grade_point),
+                'credits' => $subject->credits,
+                'credits_earned' => $subject->credits_earned,
+                'attempt_no' => $subject->attempt_no,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Save totals, SGPA and status for $rows and replace the result's subject rows.
+     * A withheld result stays withheld.
+     *
+     * @param  array<int, SubjectRow>  $rowsBySubject
+     */
+    private function writeResult(Result $result, array $rowsBySubject, GradeCalculator $calculator, int $atktLimit, bool $revised): Result
+    {
+        ksort($rowsBySubject);
+        $rows = array_values($rowsBySubject);
 
         $totalMarksH = 0;
         $maxMarks = 0;
@@ -290,41 +424,21 @@ final class ComputeResultsAction
             }
         }
 
-        $percentage = $calculator->percentage($totalMarksH, $maxMarks);
-        $sgpa = $calculator->sgpa($rows);
-        $computedStatus = $calculator->resultStatus($rows, $atktLimit);
+        $status = $result->exists && $result->result_status === ResultStatus::Withheld
+            ? ResultStatus::Withheld
+            : $calculator->resultStatus($rows, $atktLimit);
 
-        if ($existing?->result_status === ResultStatus::Withheld) {
-            $computedStatus = ResultStatus::Withheld;
-        }
-
-        $attributes = [
+        $result->forceFill([
             'total_marks' => GradeCalculator::formatHundredths($totalMarksH),
             'max_marks' => $maxMarks,
-            'percentage' => $percentage,
-            'sgpa' => $sgpa,
-            'result_status' => $computedStatus,
+            'percentage' => $calculator->percentage($totalMarksH, $maxMarks),
+            'sgpa' => $calculator->sgpa($rows),
+            'result_status' => $status,
             'backlog_count' => $backlogCount,
-            'computed_at' => $allowPublishedRecompute && $existing !== null ? $existing->computed_at : now(),
-        ];
+            ...($revised ? ['revised_at' => now()] : ['computed_at' => now()]),
+        ])->save();
 
-        if ($allowPublishedRecompute) {
-            $attributes['revised_at'] = now();
-        }
-
-        if ($existing === null) {
-            $result = Result::query()->create([
-                'student_id' => $studentId,
-                'exam_id' => $exam->id,
-                'semester_id' => $exam->semester_id,
-                'verification_id' => (string) Str::ulid(),
-                ...$attributes,
-            ]);
-        } else {
-            $existing->forceFill($attributes)->save();
-            $result = $existing;
-            ResultSubject::query()->where('result_id', $result->id)->delete();
-        }
+        ResultSubject::query()->where('result_id', $result->id)->delete();
 
         foreach ($rows as $row) {
             ResultSubject::query()->create([
@@ -343,6 +457,8 @@ final class ComputeResultsAction
                 'attempt_no' => $row['attempt_no'],
             ]);
         }
+
+        $result->unsetRelation('subjects');
 
         return $result;
     }

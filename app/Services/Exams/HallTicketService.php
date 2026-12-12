@@ -62,19 +62,21 @@ final class HallTicketService
                 throw new ExamException('Cannot generate hall tickets for an exam without scheduled papers.');
             }
 
-            $enrollments = StudentEnrollment::query()
-                ->where('academic_year_id', $locked->academic_year_id)
-                ->where('semester_id', $locked->semester_id)
-                ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained])
-                ->whereHas('student')
-                ->orderBy('student_id')
-                ->get(['student_id']);
-
-            $eligibleIds = $enrollments->pluck('student_id')->map(fn ($id): int => (int) $id)->unique()->values()->all();
-
             if ($locked->type === ExamType::Supplementary) {
-                $failedStudentIds = $this->exams->studentsWithFailedSubjects($locked->semester_id, $scheduledSubjectIds);
-                $eligibleIds = array_values(array_intersect($eligibleIds, $failedStudentIds));
+                // Backlog students are usually promoted already: no current enrollment needed.
+                $eligibleIds = $this->exams->studentsWithFailedSubjects($locked->semester_id, $scheduledSubjectIds);
+            } else {
+                $eligibleIds = StudentEnrollment::query()
+                    ->where('academic_year_id', $locked->academic_year_id)
+                    ->where('semester_id', $locked->semester_id)
+                    ->whereIn('status', [EnrollmentStatus::Active, EnrollmentStatus::Detained])
+                    ->whereHas('student')
+                    ->orderBy('student_id')
+                    ->pluck('student_id')
+                    ->map(fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
             }
 
             $existingIds = HallTicket::query()

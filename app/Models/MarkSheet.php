@@ -119,8 +119,6 @@ class MarkSheet extends Model implements VisibleTo
                 $q->orWhereExists(function ($sub) use ($facultyId): void {
                     $sub->selectRaw('1')
                         ->from('subject_allocations as sa')
-                        ->join('exams as e', 'e.academic_year_id', '=', 'sa.academic_year_id')
-                        ->whereColumn('e.id', 'mark_sheets.exam_id')
                         ->whereColumn('sa.subject_id', 'mark_sheets.subject_id')
                         ->whereColumn('sa.division_id', 'mark_sheets.division_id')
                         ->where('sa.faculty_id', $facultyId);
