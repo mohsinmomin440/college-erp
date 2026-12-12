@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\Result;
 use App\Notifications\Concerns\MailAndDatabase;
 use Illuminate\Bus\Queueable;
@@ -22,6 +23,11 @@ final class ResultsPublishedNotification extends Notification implements ShouldQ
     public array $backoff = [60, 300];
 
     public function __construct(public readonly Result $result) {}
+
+    public function category(): NotificationCategory
+    {
+        return NotificationCategory::Exams;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {

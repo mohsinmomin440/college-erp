@@ -37,6 +37,9 @@
             <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" x-on:click="dark = !dark" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'">
                 <span x-show="!dark">☾</span><span x-show="dark" x-cloak>☀</span>
             </button>
+            @auth
+                <livewire:account.notification-bell />
+            @endauth
             <x-layout.user-menu />
         </header>
 

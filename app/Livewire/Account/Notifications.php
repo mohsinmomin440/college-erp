@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\Account;
 
 use App\Models\User;
+use App\Support\Toast;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -14,9 +16,31 @@ final class Notifications extends Component
 {
     use WithPagination;
 
+    #[Url(except: 'all')]
+    public string $filter = 'all';
+
+    public function updatedFilter(): void
+    {
+        if (! in_array($this->filter, ['all', 'unread', 'read'], true)) {
+            $this->filter = 'all';
+        }
+
+        $this->resetPage();
+    }
+
+    public function markRead(string $id): void
+    {
+        $notification = $this->user()->notifications()->whereKey($id)->firstOrFail();
+
+        if ($notification->read_at === null) {
+            $notification->markAsRead();
+        }
+    }
+
     public function markAllRead(): void
     {
         $this->user()->unreadNotifications()->update(['read_at' => now()]);
+        Toast::success('All notifications marked as read.', $this);
     }
 
     private function user(): User
@@ -29,9 +53,17 @@ final class Notifications extends Component
 
     public function render(): View
     {
+        $user = $this->user();
+
+        $query = match ($this->filter) {
+            'unread' => $user->unreadNotifications(),
+            'read' => $user->readNotifications(),
+            default => $user->notifications(),
+        };
+
         return view('livewire.account.notifications', [
-            'notifications' => $this->user()->notifications()->paginate(20),
-            'unread' => $this->user()->unreadNotifications()->count(),
+            'notifications' => $query->paginate(20),
+            'unread' => $user->unreadNotifications()->count(),
         ])->title('Notifications');
     }
 }

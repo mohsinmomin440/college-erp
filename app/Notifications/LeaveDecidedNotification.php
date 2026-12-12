@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Enums\LeaveStatus;
+use App\Enums\NotificationCategory;
 use App\Models\LeaveRequest;
 use App\Notifications\Concerns\MailAndDatabase;
 use Illuminate\Bus\Queueable;
@@ -20,6 +21,11 @@ final class LeaveDecidedNotification extends Notification implements ShouldQueue
     public int $tries = 3;
 
     public function __construct(public readonly LeaveRequest $leave) {}
+
+    public function category(): NotificationCategory
+    {
+        return NotificationCategory::Leave;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {
