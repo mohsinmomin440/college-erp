@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Exams\VerifyCertificateController;
 use App\Http\Controllers\Exams\VerifyHallTicketController;
 use App\Http\Controllers\Exams\VerifyResultController;
 use App\Http\Controllers\Fees\RazorpayWebhookController;
@@ -19,6 +20,8 @@ Route::get('/receipts/{receipt}/verify', VerifyReceiptController::class)->whereN
 // Public verification endpoints (HMAC-signed token).
 Route::get('/verify/result/{token}', VerifyResultController::class)
     ->middleware('throttle:60,1')->name('verify.result');
+Route::get('/verify/certificate/{token}', VerifyCertificateController::class)
+    ->middleware('throttle:60,1')->name('verify.certificate');
 Route::get('/verify/hall-ticket/{token}', VerifyHallTicketController::class)
     ->middleware('throttle:60,1')->name('verify.hall-ticket');
 

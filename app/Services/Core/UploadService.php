@@ -37,6 +37,25 @@ final class UploadService
         ]);
     }
 
+    /** Store generated binary contents (e.g. a frozen PDF certificate) privately. */
+    public function storeContents(string $bytes, string $originalName, string $mime, string $directory, ?Model $owner = null, ?int $uploadedBy = null): Upload
+    {
+        $extension = pathinfo($originalName, PATHINFO_EXTENSION);
+        $path = trim($directory, '/').'/'.Str::random(40).($extension !== '' ? '.'.strtolower($extension) : '');
+        Storage::disk(self::DISK)->put($path, $bytes);
+
+        return Upload::query()->create([
+            'uploadable_type' => $owner?->getMorphClass(),
+            'uploadable_id' => $owner?->getKey(),
+            'disk' => self::DISK,
+            'path' => $path,
+            'original_name' => mb_substr($originalName, 0, 255),
+            'mime' => $mime,
+            'size' => strlen($bytes),
+            'uploaded_by' => $uploadedBy,
+        ]);
+    }
+
     /** Delete stored files (e.g. after a failed transaction). */
     public function deleteFiles(Upload ...$uploads): void
     {

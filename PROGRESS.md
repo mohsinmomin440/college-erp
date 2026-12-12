@@ -18,15 +18,17 @@ Detail: `docs/roadmap/14-phases.md`. Update after every task.
   - [x] 4A — fee heads, structures (items, installments, fine policy), invoice generation, counter collection, receipts with QR, fines job (2026-12-11)
   - [x] 4B — Razorpay order / callback / webhook (idempotent), abandoned-order job, FakeGateway (2026-12-11)
   - [x] 4C — concessions, refunds with credit notes, reminders, fee reports + reconciliation (2026-12-11)
-- [ ] Phase 5 — Exams, Marks, Results, Marksheets, Certificates
+- [x] Phase 5 — Exams, Marks, Results, Marksheets, Certificates (2026-12-12)
+  - [x] 5A — exams, schedule (4 clash rules, capacity), hall tickets (defaulter/attendance block + Admin override, PDF + QR) (2026-12-12)
+  - [x] 5B — mark sheets workflow, GradeCalculator (pure integer hundredths), results (compute job + idempotent merge + publish), marksheets (PDF + HMAC QR) (2026-12-12)
+  - [x] 5C — revaluation requests, certificates (TC no-dues, frozen PDFs, duplicate reissue, daily TC deactivation job), rank list & subject analysis reports, seeder (2026-12-12)
 - [ ] Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics
 - [ ] Phase 7 — API, Hardening, Docs, Polish
 - [ ] Phase 8 (optional) — Library, Hostel-lite, PWA, Email digest
 
 ## Current phase
-Phase 4 done. Next: Phase 5 — Exams, Marks, Results, Marksheets, Certificates, not started.
-Phase 4 acceptance: mandatory tests 5–8 pass (`tests/Feature/Fees`, `tests/Unit/Fees`); the receipt PDF has a QR code with a signed
-verification link; reconciliation matches payments; duplicate webhooks are processed once.
+Phase 5 done. Next: Phase 6 — Notices, Assignments, Dashboards, Reports, Analytics, not started.
+Phase 5 acceptance: mandatory tests 10, 11 (exact golden values in integer hundredths), and 15 pass (`tests/Unit/Exams`, `tests/Feature/Exams`); exam schedules enforce all 4 clash rules; hall tickets and marksheets and certificates carry HMAC-SHA256 signed QR verification URLs; TC blocks on dues and triggers post-grace deactivation; all Phase 5 checks (`pint`, `phpstan` at 0 errors, full `pest` suite) green.
 Phase 3 acceptance: mandatory tests 1–4 and 9 pass (`tests/Feature/Attendance`, `tests/Feature/Timetable`,
 `tests/Unit/Attendance`); the shortage alert fires once per 7 days; the QR token expires after 60 s.
 Phase 2 acceptance: approving an admission creates exactly one student + user + parent link and a
@@ -94,6 +96,14 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - **UI:** `/fees` (role-based landing), `/fees/invoices`, `/fees/heads`, `/fees/structures` (+ create/edit, generate invoices), `/fees/students/{id}` (ledger: collect, concession, refund, waive fine, pay online), `/fees/invoices/{id}/pay`, `/fees/approvals`, `/fees/reports` (collection, defaulters, head-wise, forecast, reconciliation; Excel export), `/fees/receipts/{id}` (PDF); public `/receipts/{id}/verify` (signed) and `POST /webhooks/razorpay`. Student profile links to fees.
 - **Seeders:** `FeeHeadSeeder` (all environments), `FeeDemoSeeder` (non-production: a structure per course, invoices, mixed payments).
 
+## Phase 5 — what exists
+- **Tables:** `exams`, `exam_schedules` (nullable `room_id`, clash-checked), `hall_tickets` (`HT/{exam}/0001`, unique exam+student, override tracking), `mark_sheets` (workflow unit: unique exam+subject+division, optimistic `lock_version`), `marks` (integer hundredths, external-only `is_absent`), `mark_revisions` (audit trail after reopen), `results` (per exam+student, withhold/publish, HMAC verify URL), `result_subjects` (integer hundredths, un-rounded grade matching), `cgpa_snapshots`, `revaluation_requests`, `certificate_requests` (`{prefix}/{year}/0001`, frozen stored PDF, `DUPLICATE` copy).
+- **Enums:** `ExamType`, `ExamStatus`, `MarkStatus`, `ResultStatus`, `RevaluationStatus`, `CertificateType`, `CertificateStatus`.
+- **Logic:** `Support\VerificationToken` (HMAC-SHA256), `Services\Exams\ExamService`, `ExamScheduleService` (4 clash rules + room capacity + Supplementary filter), `HallTicketService`, `GradeCalculator` (pure integer hundredths, half-up rounding), `MarksService` + `Imports\MarksImport`, `CgpaSnapshotService`, `MarksheetService`, `RevaluationService`, `CertificateService`, `ResultReportService`; `Actions\Exams\{ComputeResultsAction,PublishResultsAction}`; jobs `ComputeResultsJob`, `DeactivateTcStudentsJob` (daily 01:30); events/listeners/notifications `MarksVerified` → `NotifyMarksVerified`, `ResultsPublished` → `SendResultsPublishedNotifications`, `RevaluationDecidedNotification`, `CertificateIssued` → `SendCertificateIssued`.
+- **Access:** `ExamPolicy`, `HallTicketPolicy`, `MarkSheetPolicy`, `ResultPolicy`, `RevaluationPolicy`, `CertificatePolicy` + `Student::visibleTo` scoping; faculty marks entry scoped via `subject_allocations`.
+- **UI:** `/exams`, `/exams/{exam}` (overview, schedules, hall tickets, mark sheets, results tabs), `/marks`, `/marks/verify`, `/marks/sheets/{sheet}`, `/marks/sheets/{sheet}/import`, `/results/me`, `/results/reports` (rank list with competition ties & subject analysis), `/results/{result}/marksheet` (PDF), `/exams/hall-tickets/{ticket}/download` (PDF), `/revaluations`, `/certificates`, `/certificates/{certificate}/download` (PDF); public signed verification pages `/verify/hall-ticket/{token}`, `/verify/result/{token}`, `/verify/certificate/{token}`; Student profile links and published results card.
+- **Seeders:** `ExamDemoSeeder` (idempotent demo exam, schedules, hall tickets, mark sheets, results, and pending certificate).
+
 ## Log
 <!-- YYYY-MM-DD — phase/task — what was done — tests status -->
 - 2026-12-11 — Phase 0 — foundation complete — lint ✅, Larastan ✅ (0 errors), Pest ✅ 74 tests / 168 assertions. Coverage not measured locally (no pcov/xdebug); CI enforces ≥ 80%.
@@ -103,3 +113,4 @@ subject allocations pass. The 5.5 attendance/receipt IDOR cases belong to Phases
 - 2026-12-11 — Phase 2 — students & admissions (public form, review, approval, students CRUD/profile, import, promotion, ID card) — lint ✅, Larastan ✅ (0 errors), Pest ✅ 339 tests / 1347 assertions. Dev DB migrated and seeded with StudentDemoSeeder. Branch `phase-2-students`.
 - 2026-12-11 — Phase 3 — timetable, attendance (marking, lock\/override, substitution, QR, reports), leave, shortage alerts, in-app notifications — lint ✅, Larastan ✅ (0 errors), Pest ✅ 402 tests / 1643 assertions. Branch `phase-3-attendance`. Note: the dev DB `college_erp` was wiped by mistake (`migrate:fresh --env=testing` — there is no .env.testing) and reseeded with the demo data.
 - 2026-12-11 — Phase 4 — fees: setup, invoices, counter + Razorpay payments, receipts with QR, fines, concessions, refunds, reminders, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 457 tests / 1930 assertions. Branch `phase-4-fees`.
+- 2026-12-12 — Phase 5 — exams, schedules, hall tickets, marks, GradeCalculator, results, marksheets, revaluation, certificates, reports — lint ✅, Larastan ✅ (0 errors), Pest ✅ 475 tests / 2212 assertions. Branch `phase-5-exams`.
