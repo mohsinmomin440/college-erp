@@ -76,6 +76,7 @@ class Subject extends Model implements HasDependents
             'subject allocations' => $this->allocations(),
             'exam schedules' => $this->hasMany(ExamSchedule::class),
             'marks' => $this->hasMany(Mark::class),
+            'study materials' => $this->hasMany(StudyMaterial::class),
         ];
     }
 
