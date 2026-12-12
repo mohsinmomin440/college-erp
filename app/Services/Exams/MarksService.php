@@ -20,6 +20,7 @@ use App\Models\MarkSheet;
 use App\Models\Result;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -377,6 +378,7 @@ final class MarksService
             Mark::query()->where('mark_sheet_id', $locked->id)->update(['status' => MarkStatus::Submitted->value]);
 
             activity('audit')->performedOn($locked)->causedBy($actor)->event('submitted')->log('Mark sheet submitted');
+            DashboardCache::invalidate('admin', 'hod');
 
             return $sheet->refresh();
         });
@@ -423,6 +425,7 @@ final class MarksService
         });
 
         MarksVerified::dispatch($verified);
+        DashboardCache::invalidate('admin', 'hod');
 
         return $sheet->refresh();
     }
@@ -458,6 +461,7 @@ final class MarksService
             activity('audit')->performedOn($locked)->causedBy($actor)->event('returned')
                 ->withProperties(['comment' => $trimmed])
                 ->log('Mark sheet returned for correction');
+            DashboardCache::invalidate('admin', 'hod');
 
             return $sheet->refresh();
         });
@@ -513,6 +517,7 @@ final class MarksService
             activity('audit')->performedOn($locked)->causedBy($actor)->event('reopened')
                 ->withProperties(['reason' => $trimmed])
                 ->log('Verified mark sheet reopened');
+            DashboardCache::invalidate('admin', 'hod');
 
             return $sheet->refresh();
         });

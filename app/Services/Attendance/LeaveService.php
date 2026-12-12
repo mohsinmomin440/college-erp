@@ -15,6 +15,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Policies\TimetablePolicy;
 use App\Services\Core\UploadService;
+use App\Services\Dashboard\DashboardCache;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,8 @@ final class LeaveService
                     $leave->forceFill(['attachment_id' => $stored->id])->save();
                 }
 
+                DashboardCache::invalidate('admin', 'hod');
+
                 return $leave;
             });
         } catch (Throwable $e) {
@@ -105,6 +108,7 @@ final class LeaveService
             }
 
             $leave->forceFill(['status' => LeaveStatus::Cancelled])->save();
+            DashboardCache::invalidate('admin', 'hod');
 
             return $leave;
         });
@@ -145,6 +149,7 @@ final class LeaveService
             }
 
             LeaveDecided::dispatch($leave);
+            DashboardCache::invalidate('admin', 'hod');
 
             return $leave;
         });

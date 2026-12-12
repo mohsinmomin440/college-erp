@@ -21,6 +21,7 @@ use App\Models\Student;
 use App\Models\SubjectAllocation;
 use App\Models\TimetableEntry;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -43,17 +44,18 @@ final class AttendanceService
      *
      * @return Collection<int, array{entry: TimetableEntry|null, session: AttendanceSession|null, period: Period, label: string}>
      */
-    public function lecturesFor(Faculty $faculty, CarbonInterface $date): Collection
+    public function lecturesFor(Faculty $faculty, CarbonInterface $date, ?bool $blocked = null): Collection
     {
         $sessions = AttendanceSession::query()
             ->with(['allocation.subject:id,code,name', 'division.course:id,code', 'division.semester:id,number', 'batch:id,name', 'period'])
-            ->whereDate('date', $date)
+            ->where('date', $date->toDateString())
             ->where(fn ($q) => $q->where('marked_by', $faculty->id)->orWhereHas('allocation', fn ($a) => $a->where('faculty_id', $faculty->id)))
             ->get();
 
         $rows = new Collection;
+        $isBlocked = $blocked ?? ($this->dayBlocker($date) !== null);
 
-        if ($this->dayBlocker($date) === null) {
+        if (! $isBlocked) {
             TimetableEntry::query()
                 ->with(['allocation.subject:id,code,name', 'division.course:id,code', 'division.semester:id,number', 'batch:id,name', 'period', 'room:id,name'])
                 ->where('faculty_id', $faculty->id)->on($date)->get()
@@ -246,6 +248,7 @@ final class AttendanceService
             }
 
             $session->forceFill($updates)->save();
+            DashboardCache::invalidate('admin', 'hod');
 
             return $session;
         });
@@ -279,6 +282,7 @@ final class AttendanceService
                 'changed_by' => $actor?->id,
             ]);
             $record->forceFill(['status' => $status])->save();
+            DashboardCache::invalidate('admin', 'hod');
 
             return $record;
         });
@@ -311,7 +315,7 @@ final class AttendanceService
             return 'Attendance is not taken on Sundays.';
         }
 
-        $holiday = Holiday::query()->whereDate('date', $date)->value('title');
+        $holiday = Holiday::query()->where('date', $date->toDateString())->value('title');
 
         return $holiday === null ? null : 'It is a holiday ('.$holiday.').';
     }
@@ -338,7 +342,7 @@ final class AttendanceService
         return AttendanceSession::query()
             ->where('subject_allocation_id', $allocation->id)->where('division_id', $allocation->division_id)
             ->where('batch_key', $allocation->batch_id ?? 0)
-            ->whereDate('date', $date)->where('period_id', $period->id)
+            ->where('date', $date->toDateString())->where('period_id', $period->id)
             ->first();
     }
 

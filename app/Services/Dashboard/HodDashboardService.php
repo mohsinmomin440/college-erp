@@ -46,7 +46,7 @@ final class HodDashboardService
         $sorted = $deptIds;
         sort($sorted);
 
-        return 'dashboard.hod.d'.implode('_', $sorted).'.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.hod.v'.DashboardCache::version('hod').'.d'.implode('_', $sorted).'.y'.$yearId.'.'.today()->toDateString();
     }
 
     /** @return array<string, mixed> */

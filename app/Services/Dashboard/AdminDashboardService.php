@@ -44,7 +44,7 @@ final class AdminDashboardService
 
     public static function cacheKey(int $yearId): string
     {
-        return 'dashboard.admin.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.admin.v'.DashboardCache::version('admin').'.y'.$yearId.'.'.today()->toDateString();
     }
 
     /** @return array<string, mixed> */

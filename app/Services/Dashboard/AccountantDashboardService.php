@@ -34,7 +34,7 @@ final class AccountantDashboardService
 
     public static function cacheKey(int $yearId): string
     {
-        return 'dashboard.accountant.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.accountant.v'.DashboardCache::version('accountant').'.y'.$yearId.'.'.today()->toDateString();
     }
 
     /** @return array<string, mixed> */

@@ -14,6 +14,7 @@ use App\Models\SubjectAllocation;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\Core\UploadService;
+use App\Services\Dashboard\DashboardCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -88,6 +89,8 @@ final class AssignmentService
                     $stored = $this->uploads->store($attachment, 'assignments/'.$assignment->id.'/brief', $assignment, $actor->getKey());
                     $assignment->forceFill(['attachment_upload_id' => $stored->id])->save();
                 }
+
+                DashboardCache::invalidate('admin', 'hod');
 
                 return $assignment->refresh();
             });
@@ -191,6 +194,7 @@ final class AssignmentService
             }
 
             $locked->delete();
+            DashboardCache::invalidate('admin', 'hod');
         });
     }
 

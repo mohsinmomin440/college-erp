@@ -11,6 +11,7 @@ use App\Models\FeeInstallment;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -109,6 +110,7 @@ final class FeeLedgerService
             default => FeeStatus::Pending,
         };
         $fee->save();
+        DashboardCache::invalidate('admin', 'accountant');
     }
 
     /**

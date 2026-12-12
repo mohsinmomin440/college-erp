@@ -13,6 +13,7 @@ use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
+use App\Services\Dashboard\DashboardCache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -84,6 +85,7 @@ final class StudentService
             $student->batches()->detach(); // batches belong to the old division
             $student->forceFill(['division_id' => $division->id])->save();
             $enrollment->forceFill(['division_id' => $division->id])->save();
+            DashboardCache::invalidate();
 
             return $student;
         });
@@ -118,6 +120,8 @@ final class StudentService
             $status === StudentStatus::Dropped
                 ? $this->accounts->deactivate($student->user, $actor)
                 : $this->accounts->reactivate($student->user, $actor);
+
+            DashboardCache::invalidate();
 
             return $student;
         });
