@@ -22,19 +22,10 @@
 </style>
 </head>
 <body>
-    <table class="head">
-        <tr>
-            <td>
-                <h1>{{ $college }}</h1>
-                @if ($address !== '')<div class="muted" style="font-size: 8.5pt;">{{ $address }}</div>@endif
-                <div class="muted" style="margin-top: 4pt;">Certificate No.: <strong>{{ $certificate->certificate_no }}</strong></div>
-            </td>
-            <td style="width: 90pt; text-align: right;">
-                <img src="{{ $qr }}" alt="" style="width: 72pt; height: 72pt;">
-                <div class="muted" style="font-size: 6.5pt;">Scan to verify</div>
-            </td>
-        </tr>
-    </table>
+    @include('pdf._header', [
+        'headingSize' => '16pt',
+        'subtitle' => 'Certificate No.: '.$certificate->certificate_no,
+    ])
 
     @if ($isDuplicate)
         <div style="text-align: center;">
