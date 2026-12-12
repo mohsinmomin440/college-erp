@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Students;
 
 use App\Enums\EnrollmentStatus;
+use App\Enums\ResultStatus;
 use App\Enums\StudentStatus;
 use App\Enums\UserStatus;
 use App\Exceptions\Domain\DomainException;
 use App\Models\Division;
+use App\Models\Result;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
@@ -91,6 +93,16 @@ final class StudentShow extends Component
     {
         $student = $this->student();
         $active = $student->enrollments->firstWhere('status', EnrollmentStatus::Active);
+        $publishedResults = $this->actor()->can('results.view')
+            ? Result::query()
+                ->visibleTo($this->actor())
+                ->where('student_id', $student->id)
+                ->whereNotNull('published_at')
+                ->where('result_status', '!=', ResultStatus::Withheld->value)
+                ->with(['exam:id,name,type', 'semester:id,name'])
+                ->orderByDesc('published_at')
+                ->get()
+            : collect();
 
         return view('livewire.students.show', [
             'student' => $student,
@@ -98,6 +110,7 @@ final class StudentShow extends Component
                 ->where('semester_id', $active->semester_id)->where('academic_year_id', $active->academic_year_id)->where('is_active', true)
                 ->orderBy('name')->get()->mapWithKeys(fn (Division $d): array => [$d->id => $d->label()])->all(),
             'invited' => $student->user->status === UserStatus::Invited,
+            'publishedResults' => $publishedResults,
         ])->title($student->user->name);
     }
 }

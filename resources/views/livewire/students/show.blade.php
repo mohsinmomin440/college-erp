@@ -13,6 +13,14 @@
             @can('fees.view')
                 <x-ui.button size="sm" variant="secondary" :href="route('fees.student', $student)" wire:navigate>Fees</x-ui.button>
             @endcan
+            @if (auth()->user()->hasAnyRole(['student', 'parent']) && auth()->user()->can('results.view'))
+                <x-ui.button size="sm" variant="secondary" :href="route('results.me', ['student_id' => $student->id])" wire:navigate>Results</x-ui.button>
+            @elseif ($publishedResults->isNotEmpty())
+                <x-ui.button size="sm" variant="secondary" href="#student-results">Results</x-ui.button>
+            @endif
+            @if (auth()->user()->canAny(['certificates.approve', 'certificates.request']))
+                <x-ui.button size="sm" variant="secondary" :href="route('certificates.index', auth()->user()->can('certificates.approve') ? ['student' => $student->id] : [])" wire:navigate>Certificates</x-ui.button>
+            @endif
             @if (Route::has('students.id-card'))
                 <x-ui.button size="sm" variant="secondary" :href="route('students.id-card', $student)" target="_blank">ID card (PDF)</x-ui.button>
             @endif
@@ -79,6 +87,31 @@
             @endforeach
         </x-ui.table>
     </x-ui.card>
+
+    @if ($publishedResults->isNotEmpty())
+        <x-ui.card id="student-results" title="Published exam results" :padded="false">
+            <x-ui.table>
+                <x-slot:head>
+                    <th scope="col" class="px-4 py-3">Exam</th>
+                    <th scope="col" class="px-4 py-3">Semester</th>
+                    <th scope="col" class="px-4 py-3 text-right">SGPA</th>
+                    <th scope="col" class="px-4 py-3">Status</th>
+                    <th scope="col" class="px-4 py-3 text-right">Marksheet</th>
+                </x-slot:head>
+                @foreach ($publishedResults as $result)
+                    <tr>
+                        <td class="px-4 py-3 font-medium">{{ $result->exam->name }}</td>
+                        <td class="px-4 py-3">{{ $result->semester->name }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">{{ $result->sgpa ?? '—' }}</td>
+                        <td class="px-4 py-3"><x-ui.badge :color="$result->result_status->color()">{{ $result->result_status->label() }}</x-ui.badge></td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="{{ route('results.marksheet', $result) }}" target="_blank" class="text-xs font-medium text-indigo-600 hover:underline">PDF</a>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        </x-ui.card>
+    @endif
 
     @can('update', $student)
         <div class="grid gap-6 lg:grid-cols-2">
