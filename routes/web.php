@@ -25,6 +25,7 @@ Route::middleware('portal')->group(function (): void {
     require __DIR__.'/web/fees.php';
     require __DIR__.'/web/exams.php';
     require __DIR__.'/web/notices.php';
+    require __DIR__.'/web/assignments.php';
     require __DIR__.'/web/hod.php';
     require __DIR__.'/web/faculty.php';
     require __DIR__.'/web/accountant.php';
