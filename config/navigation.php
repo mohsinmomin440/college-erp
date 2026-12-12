@@ -34,7 +34,7 @@ return [
             ['label' => 'My Attendance', 'route' => 'attendance.me', 'icon' => 'check-circle', 'permission' => 'attendance.view', 'roles' => ['student']],
             ['label' => 'Leave', 'route' => 'leave.index', 'icon' => 'calendar', 'permission' => 'leave.apply', 'roles' => ['student']],
             ['label' => 'Leave Approvals', 'route' => 'leave.approvals', 'icon' => 'inbox', 'permission' => 'leave.approve', 'match' => ['leave.approvals']],
-            ['label' => 'Exams', 'route' => 'exams.index', 'icon' => 'clipboard', 'permission' => 'exams.manage'],
+            ['label' => 'Exams', 'route' => 'exams.index', 'icon' => 'clipboard', 'permission' => 'exams.manage', 'match' => ['exams.*']],
         ],
     ],
     [
