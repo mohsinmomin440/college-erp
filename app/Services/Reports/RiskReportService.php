@@ -84,8 +84,8 @@ final class RiskReportService
         // Query 4: Oldest unpaid overdue fee installment days per student.
         $overdueMap = $this->maxOverdueDaysMap($studentIds);
 
-        // Query 5: Overdue unsubmitted assignments per student via AssignmentService.
-        $pendingMap = $this->assignments->pendingCountsForStudents($studentIds);
+        // Query 5: Overdue unsubmitted assignments in the evaluated academic year (same scope as attendance).
+        $pendingMap = $this->assignments->pendingCountsForStudents($studentIds, $yearId);
 
         $scorer = RiskScoreService::fromSettings();
         $counts = $emptyCounts;

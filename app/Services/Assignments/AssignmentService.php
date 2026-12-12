@@ -248,9 +248,10 @@ final class AssignmentService
      * Aggregate overdue unsubmitted assignment count per student (one query for Risk & dashboards).
      *
      * @param  list<int>  $studentIds
+     * @param  int|null  $academicYearId  restrict to one academic year (null = all years)
      * @return array<int, int> student_id => pending count
      */
-    public function pendingCountsForStudents(array $studentIds): array
+    public function pendingCountsForStudents(array $studentIds, ?int $academicYearId = null): array
     {
         if ($studentIds === []) {
             return [];
@@ -276,6 +277,7 @@ final class AssignmentService
             ->whereNotIn('st.status', [StudentStatus::Dropped->value, StudentStatus::TcIssued->value])
             ->whereIn('se.status', [EnrollmentStatus::Active->value, EnrollmentStatus::Detained->value])
             ->whereNull('sub.id')
+            ->when($academicYearId !== null, fn ($q) => $q->where('sa.academic_year_id', $academicYearId))
             ->where(function ($batch): void {
                 $batch->whereNull('sa.batch_id')
                     ->orWhereExists(function ($sb): void {

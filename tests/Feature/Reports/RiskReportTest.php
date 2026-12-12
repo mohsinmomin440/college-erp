@@ -181,3 +181,54 @@ it('evaluates 50 active students in at most 8 SQL queries (zero N+1)', function 
     expect($result['counts']['total'])->toBe(50)
         ->and($queries)->toBeLessThanOrEqual(8);
 });
+
+it('counts only overdue assignments from the evaluated academic year in the risk score', function () {
+    $oldYear = AcademicYear::factory()->startingIn(2025)->create();
+    $year = AcademicYear::factory()->startingIn(2026)->current()->create();
+    $dept = Department::factory()->create();
+    $course = Course::factory()->withSemesters()->create(['department_id' => $dept->id]);
+    $sem1 = $course->semesters()->where('number', 1)->firstOrFail();
+    $sem2 = $course->semesters()->where('number', 2)->firstOrFail();
+    $oldDiv = Division::factory()->create(['course_id' => $course->id, 'semester_id' => $sem1->id, 'academic_year_id' => $oldYear->id]);
+    $div = Division::factory()->create(['course_id' => $course->id, 'semester_id' => $sem2->id, 'academic_year_id' => $year->id]);
+    $faculty = facultyIn($dept);
+
+    $student = Student::factory()->create([
+        'course_id' => $course->id,
+        'current_semester_id' => $sem2->id,
+        'division_id' => $div->id,
+        'academic_year_id' => $year->id,
+        'status' => StudentStatus::Active,
+    ]);
+
+    foreach ([[$oldYear, $oldDiv, $sem1, '2025-06-15'], [$year, $div, $sem2, '2026-06-15']] as [$y, $d, $sem, $at]) {
+        StudentEnrollment::query()->create([
+            'student_id' => $student->id,
+            'academic_year_id' => $y->id,
+            'semester_id' => $sem->id,
+            'division_id' => $d->id,
+            'status' => EnrollmentStatus::Active,
+            'enrolled_at' => $at,
+        ]);
+    }
+
+    $oldSubject = Subject::factory()->create(['course_id' => $course->id, 'semester_id' => $sem1->id]);
+    $oldAlloc = SubjectAllocation::factory()->create(['academic_year_id' => $oldYear->id, 'subject_id' => $oldSubject->id, 'division_id' => $oldDiv->id, 'faculty_id' => $faculty->faculty->id]);
+    Assignment::factory()->count(2)->create(['subject_allocation_id' => $oldAlloc->id, 'due_at' => now()->subMonths(8), 'created_by' => $faculty->id]);
+
+    $subject = Subject::factory()->create(['course_id' => $course->id, 'semester_id' => $sem2->id]);
+    $alloc = SubjectAllocation::factory()->create(['academic_year_id' => $year->id, 'subject_id' => $subject->id, 'division_id' => $div->id, 'faculty_id' => $faculty->faculty->id]);
+    Assignment::factory()->create(['subject_allocation_id' => $alloc->id, 'due_at' => now()->subDay(), 'created_by' => $faculty->id]);
+
+    $row = collect(app(RiskReportService::class)->evaluate(null, academicYearId: $year->id)['rows'])
+        ->firstWhere('student_id', $student->id);
+
+    // Old year's 2 missed assignments must not add the +10 pending-assignments weight.
+    expect($row['pending_assignments'])->toBe(1)
+        ->and($row['score'])->toBe(0);
+
+    $oldRow = collect(app(RiskReportService::class)->evaluate(null, academicYearId: $oldYear->id)['rows'])
+        ->firstWhere('student_id', $student->id);
+
+    expect($oldRow['pending_assignments'])->toBe(2);
+});
