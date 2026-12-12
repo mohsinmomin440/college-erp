@@ -8,6 +8,7 @@ use App\Models\AcademicYear;
 use App\Models\Admission;
 use App\Models\AttendanceSession;
 use App\Models\Batch;
+use App\Models\CertificateRequest;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Division;
@@ -22,6 +23,7 @@ use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Receipt;
 use App\Models\Result;
+use App\Models\RevaluationRequest;
 use App\Models\Room;
 use App\Models\Semester;
 use App\Models\Student;
@@ -33,11 +35,13 @@ use App\Models\User;
 use App\Policies\AcademicPolicy;
 use App\Policies\AdmissionPolicy;
 use App\Policies\AttendanceSessionPolicy;
+use App\Policies\CertificatePolicy;
 use App\Policies\ExamPolicy;
 use App\Policies\FeePolicy;
 use App\Policies\HallTicketPolicy;
 use App\Policies\MarkSheetPolicy;
 use App\Policies\ResultPolicy;
+use App\Policies\RevaluationPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\StudentPolicy;
 use App\Policies\TimetablePolicy;
@@ -98,6 +102,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HallTicket::class, HallTicketPolicy::class);
         Gate::policy(MarkSheet::class, MarkSheetPolicy::class);
         Gate::policy(Result::class, ResultPolicy::class);
+        Gate::policy(RevaluationRequest::class, RevaluationPolicy::class);
+        Gate::policy(CertificateRequest::class, CertificatePolicy::class);
 
         foreach ([FeeHead::class, FeeStructure::class, StudentFee::class, Receipt::class, Payment::class] as $model) {
             Gate::policy($model, FeePolicy::class);

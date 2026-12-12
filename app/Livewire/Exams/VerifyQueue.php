@@ -37,7 +37,7 @@ final class VerifyQueue extends Component
         $filterStatus = MarkStatus::tryFrom($this->status);
 
         $sheets = MarkSheet::query()
-            ->with(['exam:id,name,type,status', 'subject.course:id,code,department_id', 'division.semester:id,number', 'submitter:id,name'])
+            ->with(['exam:id,name,type,status', 'subject.course:id,code,department_id', 'division.course:id,code', 'division.semester:id,number', 'submitter:id,name'])
             ->whereHas('subject.course', fn ($q) => $q->whereIn('department_id', $deptIds === [] ? [0] : $deptIds))
             ->when($filterStatus !== null, fn ($q) => $q->where('status', $filterStatus))
             ->orderByDesc('submitted_at')

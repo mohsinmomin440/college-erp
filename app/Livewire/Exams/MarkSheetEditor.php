@@ -214,6 +214,7 @@ final class MarkSheetEditor extends Component
             ->with([
                 'exam.academicYear:id,name',
                 'subject.course:id,code,department_id',
+                'division.course:id,code',
                 'division.semester:id,number',
                 'submitter:id,name',
                 'verifier:id,name',

@@ -37,7 +37,11 @@ return [
             ['label' => 'Exams', 'route' => 'exams.index', 'icon' => 'clipboard', 'permission' => 'exams.manage', 'match' => ['exams.*']],
             ['label' => 'My Marks', 'route' => 'marks.index', 'icon' => 'pencil', 'permission' => 'marks.enter', 'match' => ['marks.index', 'marks.sheet', 'marks.import']],
             ['label' => 'Verify Marks', 'route' => 'marks.verify', 'icon' => 'check-circle', 'permission' => 'marks.verify'],
+            ['label' => 'Revaluations', 'route' => 'revaluations.index', 'icon' => 'refresh', 'permission' => 'exams.manage'],
+            ['label' => 'Result Reports', 'route' => 'results.reports', 'icon' => 'chart-bar', 'permission' => 'exams.manage'],
             ['label' => 'My Results', 'route' => 'results.me', 'icon' => 'academic-cap', 'permission' => 'results.view', 'roles' => ['student', 'parent']],
+            ['label' => 'Certificates', 'route' => 'certificates.index', 'icon' => 'document', 'permission' => 'certificates.approve', 'roles' => ['super-admin', 'admin']],
+            ['label' => 'Certificates', 'route' => 'certificates.index', 'icon' => 'document', 'permission' => 'certificates.request', 'roles' => ['student', 'parent']],
         ],
     ],
     [
