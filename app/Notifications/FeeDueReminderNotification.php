@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\FeeInstallment;
 use App\Notifications\Concerns\MailAndDatabase;
 use Illuminate\Bus\Queueable;
@@ -19,6 +20,11 @@ final class FeeDueReminderNotification extends Notification implements ShouldQue
     public int $tries = 3;
 
     public function __construct(public readonly FeeInstallment $installment) {}
+
+    public function category(): NotificationCategory
+    {
+        return NotificationCategory::Fees;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {

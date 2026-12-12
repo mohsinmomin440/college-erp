@@ -19,6 +19,7 @@ use App\Models\GradeScale;
 use App\Models\HallTicket;
 use App\Models\Holiday;
 use App\Models\MarkSheet;
+use App\Models\Notice;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Receipt;
@@ -40,6 +41,7 @@ use App\Policies\ExamPolicy;
 use App\Policies\FeePolicy;
 use App\Policies\HallTicketPolicy;
 use App\Policies\MarkSheetPolicy;
+use App\Policies\NoticePolicy;
 use App\Policies\ResultPolicy;
 use App\Policies\RevaluationPolicy;
 use App\Policies\RolePolicy;
@@ -104,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Result::class, ResultPolicy::class);
         Gate::policy(RevaluationRequest::class, RevaluationPolicy::class);
         Gate::policy(CertificateRequest::class, CertificatePolicy::class);
+        Gate::policy(Notice::class, NoticePolicy::class);
 
         foreach ([FeeHead::class, FeeStructure::class, StudentFee::class, Receipt::class, Payment::class] as $model) {
             Gate::policy($model, FeePolicy::class);

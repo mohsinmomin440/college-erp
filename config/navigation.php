@@ -65,6 +65,13 @@ return [
         ],
     ],
     [
+        'group' => 'Communication',
+        'items' => [
+            ['label' => 'Notices', 'route' => 'notices.index', 'icon' => 'megaphone', 'permission' => 'notices.view', 'match' => ['notices.index', 'notices.show']],
+            ['label' => 'Manage Notices', 'route' => 'notices.manage', 'icon' => 'pencil', 'permission' => 'notices.manage', 'match' => ['notices.manage']],
+        ],
+    ],
+    [
         'group' => 'System',
         'items' => [
             ['label' => 'Reports', 'route' => 'reports.index', 'icon' => 'chart-bar', 'permission' => 'reports.view'],

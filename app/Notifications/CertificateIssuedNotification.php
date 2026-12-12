@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\CertificateRequest;
 use App\Notifications\Concerns\MailAndDatabase;
 use Illuminate\Bus\Queueable;
@@ -19,6 +20,11 @@ final class CertificateIssuedNotification extends Notification implements Should
     public int $tries = 3;
 
     public function __construct(public readonly CertificateRequest $certificate) {}
+
+    public function category(): NotificationCategory
+    {
+        return NotificationCategory::Certificates;
+    }
 
     public function toMail(object $notifiable): MailMessage
     {
