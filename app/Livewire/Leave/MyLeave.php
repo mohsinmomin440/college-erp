@@ -41,6 +41,7 @@ final class MyLeave extends Component
 
     public function apply(LeaveService $leave): void
     {
+        abort_unless($this->actor()->can('leave.apply'), 403);
         $student = $this->student() ?? abort(403);
         $validated = $this->validate([
             'from_date' => ['required', 'date'],
@@ -60,16 +61,17 @@ final class MyLeave extends Component
         }
 
         $this->reset('from_date', 'to_date', 'type', 'reason', 'attachment');
-        Toast::success('Leave applied. You will be notified of the decision.', $this);
+        Toast::success(__('Leave applied. You will be notified of the decision.'), $this);
     }
 
     public function cancel(int $leaveId, LeaveService $leave): void
     {
+        abort_unless($this->actor()->can('leave.apply'), 403);
         $request = LeaveRequest::query()->where('student_id', $this->student()?->id)->findOrFail($leaveId);
 
         try {
             $leave->cancel($request);
-            Toast::success('Leave cancelled.', $this);
+            Toast::success(__('Leave cancelled.'), $this);
         } catch (DomainException $e) {
             Toast::error($e->getMessage(), $this);
         }
@@ -94,6 +96,6 @@ final class MyLeave extends Component
             'requests' => LeaveRequest::query()->with('decider:id,name')->where('student_id', $this->student()?->id)->latest('from_date')->get(),
             'types' => LeaveType::options(),
             'backdate' => (int) setting('leave.backdate_days', 7),
-        ])->title('My leave');
+        ])->title(__('My leave'));
     }
 }

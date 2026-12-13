@@ -1,4 +1,4 @@
-<nav {{ $attributes->class('flex flex-1 flex-col gap-6') }} aria-label="Main">
+<nav {{ $attributes->class('flex flex-1 flex-col gap-6') }} aria-label="{{ __('Main') }}">
     @foreach ($groups as $group)
         <div>
             @if ($group['group'])

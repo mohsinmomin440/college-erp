@@ -43,7 +43,7 @@ final class ScanQr extends Component
             $record = $qr->scan($this->token, $student);
             $record->loadMissing('session.allocation.subject');
             $this->ok = true;
-            $this->message = 'Marked present for '.$record->session->allocation->subject->name.'.';
+            $this->message = __('Marked present for :subject.', ['subject' => $record->session->allocation->subject->name]);
         } catch (DomainException $e) {
             $this->ok = false;
             $this->message = $e->getMessage();
@@ -52,6 +52,6 @@ final class ScanQr extends Component
 
     public function render(): View
     {
-        return view('livewire.attendance.scan')->title('Attendance');
+        return view('livewire.attendance.scan')->title(__('Attendance'));
     }
 }

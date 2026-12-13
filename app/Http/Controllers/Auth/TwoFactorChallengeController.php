@@ -30,7 +30,7 @@ final class TwoFactorChallengeController extends Controller
         $user = $this->pendingUser($request);
 
         if ($user === null) {
-            return redirect()->route('login')->withErrors(['login' => 'Your login session expired. Please log in again.']);
+            return redirect()->route('login')->withErrors(['login' => __('Your login session expired. Please log in again.')]);
         }
 
         $logins->verifyTwoFactor($user, (string) $request->validated('code'), (string) $request->ip());

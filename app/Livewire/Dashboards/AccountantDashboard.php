@@ -24,6 +24,6 @@ final class AccountantDashboard extends Component
     {
         $data = $service->metrics();
 
-        return view('livewire.dashboards.accountant', $data)->title('Accountant dashboard');
+        return view('livewire.dashboards.accountant', $data)->title(__('Accountant dashboard'));
     }
 }

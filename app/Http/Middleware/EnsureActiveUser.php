@@ -8,6 +8,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,12 +21,21 @@ final class EnsureActiveUser
         $user = $request->user();
 
         if ($user instanceof User && ! $user->status->canLogin()) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
 
-            if ($request->expectsJson()) {
-                abort(401);
+            if ($request->is('api/*') || $request->expectsJson()) {
+                /** @var mixed $token */
+                $token = $user->currentAccessToken();
+
+                if ($token instanceof PersonalAccessToken) {
+                    $token->delete();
+                }
+
+                abort(401, 'Unauthenticated.');
             }
 
             return redirect()->route('login')->withErrors(['login' => 'Your session has ended. Please log in again.']);

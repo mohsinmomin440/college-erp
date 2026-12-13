@@ -29,16 +29,16 @@ final class CertificateIssuedNotification extends Notification implements Should
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject($this->certificate->type->label().' issued — '.$this->certificate->certificate_no)
+            ->subject(__(':type issued — :no', ['type' => $this->certificate->type->label(), 'no' => $this->certificate->certificate_no]))
             ->line($this->message())
-            ->action('Download certificate', route('certificates.index'));
+            ->action(__('Download certificate'), route('certificates.index'));
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => $this->certificate->type->label().' issued',
+            'title' => __(':type issued', ['type' => $this->certificate->type->label()]),
             'message' => $this->message(),
             'url' => route('certificates.index'),
         ];
@@ -48,11 +48,10 @@ final class CertificateIssuedNotification extends Notification implements Should
     {
         $this->certificate->loadMissing('student.user:id,name');
 
-        return sprintf(
-            '%s (%s) has been issued for %s.',
-            $this->certificate->type->label(),
-            $this->certificate->certificate_no,
-            $this->certificate->student->user->name,
-        );
+        return __(':type (:no) has been issued for :name.', [
+            'type' => $this->certificate->type->label(),
+            'no' => $this->certificate->certificate_no,
+            'name' => $this->certificate->student->user->name,
+        ]);
     }
 }

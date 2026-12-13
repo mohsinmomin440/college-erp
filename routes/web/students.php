@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Students\FileController;
 use App\Http\Controllers\Students\IdCardController;
 use App\Http\Controllers\Students\MyProfileController;
+use App\Http\Controllers\Students\StudentPrivacyExportController;
 use App\Livewire\Admissions\AdmissionIndex;
 use App\Livewire\Admissions\AdmissionReview;
 use App\Livewire\Students\StudentCreate;
@@ -37,5 +38,6 @@ Route::prefix('students')->name('students.')->group(function (): void {
     Route::middleware('permission:students.manage')->group(function (): void {
         Route::livewire('/import', StudentImport::class)->name('import');
         Route::livewire('/promote', StudentPromote::class)->name('promote');
+        Route::get('/{student}/export', StudentPrivacyExportController::class)->whereNumber('student')->name('export');
     });
 });

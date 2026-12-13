@@ -16,7 +16,11 @@ enum DocumentStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Pending => __('Pending'),
+            self::Verified => __('Verified'),
+            self::Rejected => __('Rejected'),
+        };
     }
 
     public function color(): string

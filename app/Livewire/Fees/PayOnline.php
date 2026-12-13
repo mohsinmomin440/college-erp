@@ -88,6 +88,6 @@ final class PayOnline extends Component
             'invoice' => $invoice,
             'outstanding' => $invoice->outstanding(),
             'available' => $online->available(),
-        ])->title('Pay fees');
+        ])->title(__('Pay fees'));
     }
 }

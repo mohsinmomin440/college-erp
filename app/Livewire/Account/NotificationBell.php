@@ -91,7 +91,7 @@ final class NotificationBell extends Component
             ->map(fn (DatabaseNotification $n): array => [
                 'kind' => 'notification',
                 'id' => $n->id,
-                'title' => (string) ($n->data['title'] ?? 'Notification'),
+                'title' => (string) ($n->data['title'] ?? __('Notification')),
                 'message' => Str::limit((string) ($n->data['message'] ?? ''), 90),
                 'url' => isset($n->data['url']) ? (string) $n->data['url'] : route('notifications'),
                 'time' => $n->created_at->diffForHumans(),

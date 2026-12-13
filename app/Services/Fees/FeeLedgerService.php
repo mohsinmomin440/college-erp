@@ -8,8 +8,10 @@ use App\Enums\FeeStatus;
 use App\Exceptions\Domain\FeeException;
 use App\Models\Concession;
 use App\Models\FeeInstallment;
+use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,23 @@ use Illuminate\Support\Facades\DB;
  */
 final class FeeLedgerService
 {
+    /** Recalculate today's fines and refresh status for all open invoices of a student. */
+    public function refreshStudentInvoices(Student $student): void
+    {
+        $ids = StudentFee::query()
+            ->where('student_id', $student->id)
+            ->whereIn('status', [FeeStatus::Pending, FeeStatus::Partial, FeeStatus::Overdue])
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            DB::transaction(function () use ($id): void {
+                $fee = $this->lock($id);
+                $this->recalculateFines($fee);
+                $this->refresh($fee);
+            });
+        }
+    }
+
     /** Lock an invoice row and load what the ledger needs. Call inside a transaction. */
     public function lock(StudentFee|int $fee): StudentFee
     {
@@ -63,6 +82,7 @@ final class FeeLedgerService
     public function refresh(StudentFee $fee, ?Carbon $today = null): void
     {
         $today ??= today();
+        $changed = false;
 
         foreach ($fee->installments as $installment) {
             $status = match (true) {
@@ -75,10 +95,15 @@ final class FeeLedgerService
             if ($installment->status !== $status) {
                 $installment->status = $status;
                 $installment->save();
+                $changed = true;
             }
         }
 
         if ($fee->status === FeeStatus::Cancelled) {
+            if ($changed) {
+                DashboardCache::invalidate('admin', 'accountant');
+            }
+
             return;
         }
 
@@ -90,7 +115,16 @@ final class FeeLedgerService
             $fee->paid_paise->isPositive() => FeeStatus::Partial,
             default => FeeStatus::Pending,
         };
-        $fee->save();
+
+        if ($fee->isDirty()) {
+            $fee->save();
+            $changed = true;
+        }
+
+        // Only a real change to statuses or totals makes the cached dashboards stale.
+        if ($changed) {
+            DashboardCache::invalidate('admin', 'accountant');
+        }
     }
 
     /**

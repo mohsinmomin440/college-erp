@@ -15,6 +15,7 @@ use App\Models\Admission;
 use App\Models\Division;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Services\Students\StudentProvisioningService;
 use Illuminate\Support\Facades\DB;
 
@@ -74,6 +75,8 @@ final class ApproveAdmissionAction
                 'reviewed_by' => $actor->id,
                 'reviewed_at' => now(),
             ])->save();
+
+            DashboardCache::invalidate();
 
             return $student;
         });

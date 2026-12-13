@@ -18,9 +18,9 @@ enum ApprovalStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Requested => 'Requested',
-            self::Approved => 'Approved',
-            self::Rejected => 'Rejected',
+            self::Requested => __('Requested'),
+            self::Approved => __('Approved'),
+            self::Rejected => __('Rejected'),
         };
     }
 

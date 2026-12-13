@@ -21,12 +21,12 @@ enum AdmissionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Submitted => 'Submitted',
-            self::UnderReview => 'Under review',
-            self::DocumentsPending => 'Documents pending',
-            self::Approved => 'Approved',
-            self::Rejected => 'Rejected',
-            self::Waitlisted => 'Waitlisted',
+            self::Submitted => __('Submitted'),
+            self::UnderReview => __('Under review'),
+            self::DocumentsPending => __('Documents pending'),
+            self::Approved => __('Approved'),
+            self::Rejected => __('Rejected'),
+            self::Waitlisted => __('Waitlisted'),
         };
     }
 

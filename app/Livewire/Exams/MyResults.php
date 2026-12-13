@@ -80,7 +80,7 @@ final class MyResults extends Component
         $this->revalSubjectId = null;
         $this->revalReason = '';
         $this->dispatch('close-modal', name: self::REVAL_MODAL);
-        Toast::success('Revaluation request submitted.', $this);
+        Toast::success(__('Revaluation request submitted.'), $this);
     }
 
     /** @return Collection<int, Student> */
@@ -164,6 +164,6 @@ final class MyResults extends Component
             'revaluations' => $revaluations,
             'examinedKeys' => $examinedKeys,
             'windowDays' => $settings->int('exams.revaluation_window_days', 15),
-        ])->title('My Results & Hall Tickets');
+        ])->title(__('My Results & Hall Tickets'));
     }
 }

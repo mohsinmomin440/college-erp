@@ -20,11 +20,11 @@ enum ExamStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
-            self::Scheduled => 'Scheduled',
-            self::MarksEntry => 'Marks entry',
-            self::Verification => 'Verification',
-            self::Published => 'Published',
+            self::Draft => __('Draft'),
+            self::Scheduled => __('Scheduled'),
+            self::MarksEntry => __('Marks entry'),
+            self::Verification => __('Verification'),
+            self::Published => __('Published'),
         };
     }
 

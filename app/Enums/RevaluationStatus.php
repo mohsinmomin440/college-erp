@@ -18,9 +18,9 @@ enum RevaluationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Requested => 'Requested',
-            self::Rejected => 'Rejected',
-            self::Completed => 'Completed',
+            self::Requested => __('Requested'),
+            self::Rejected => __('Rejected'),
+            self::Completed => __('Completed'),
         };
     }
 

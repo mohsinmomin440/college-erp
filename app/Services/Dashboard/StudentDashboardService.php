@@ -123,7 +123,7 @@ final class StudentDashboardService
                 continue;
             }
 
-            $sgpaLabels[] = 'Sem '.$semNum;
+            $sgpaLabels[] = __('Sem :number', ['number' => $semNum]);
             $sgpaData[] = (float) $res->sgpa;
         }
 

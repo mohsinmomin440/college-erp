@@ -46,6 +46,7 @@ final class FeeReports extends Component
 
     public function exportCollection(): BinaryFileResponse
     {
+        abort_unless(auth()->user()?->canAny(['fees.collect', 'fees.structure.manage']), 403);
         [$from, $to] = $this->range();
         $rows = Payment::query()->with(['student.user:id,name', 'receipt', 'collector:id,name', 'invoice:id,invoice_no'])
             ->whereIn('status', [PaymentStatus::Captured, PaymentStatus::Refunded])
@@ -60,6 +61,7 @@ final class FeeReports extends Component
 
     public function exportDefaulters(FeeReportService $reports): BinaryFileResponse
     {
+        abort_unless(auth()->user()?->canAny(['fees.collect', 'fees.structure.manage']), 403);
         $rows = $reports->defaulters($this->course_id !== '' ? (int) $this->course_id : null)
             ->map(fn (array $r): array => [$r['invoice']->student->enrollment_no, $r['invoice']->student->user->name, $r['invoice']->student->course->code,
                 $r['invoice']->invoice_no, Money::ofPaise($r['overdue'])->toDecimal(), Money::ofPaise($r['outstanding'])->toDecimal(), $r['since']->format('d-m-Y'), $r['days'], $r['bucket']])

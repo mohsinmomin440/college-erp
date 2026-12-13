@@ -102,23 +102,27 @@ class Notice extends Model implements VisibleTo
     public function lifecycleStatus(): string
     {
         if (! $this->isPublished()) {
-            return 'Scheduled';
+            return __('Scheduled');
         }
 
         if ($this->isExpired()) {
-            return 'Expired';
+            return __('Expired');
         }
 
-        return 'Live';
+        return __('Live');
     }
 
     public function lifecycleColor(): string
     {
-        return match ($this->lifecycleStatus()) {
-            'Scheduled' => 'amber',
-            'Expired' => 'slate',
-            default => 'emerald',
-        };
+        if (! $this->isPublished()) {
+            return 'amber';
+        }
+
+        if ($this->isExpired()) {
+            return 'slate';
+        }
+
+        return 'emerald';
     }
 
     /**

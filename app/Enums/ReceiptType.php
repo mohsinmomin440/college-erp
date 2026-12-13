@@ -17,8 +17,8 @@ enum ReceiptType: string
     public function label(): string
     {
         return match ($this) {
-            self::Payment => 'Receipt',
-            self::CreditNote => 'Credit note',
+            self::Payment => __('Receipt'),
+            self::CreditNote => __('Credit note'),
         };
     }
 

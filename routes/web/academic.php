@@ -8,6 +8,7 @@ use App\Livewire\Academic\BatchIndex;
 use App\Livewire\Academic\CloneYear;
 use App\Livewire\Academic\CourseIndex;
 use App\Livewire\Academic\DepartmentIndex;
+use App\Livewire\Academic\DivisionBatches;
 use App\Livewire\Academic\DivisionIndex;
 use App\Livewire\Academic\GradeScaleIndex;
 use App\Livewire\Academic\HolidayIndex;
@@ -28,6 +29,7 @@ Route::prefix('academic')->name('academic.')->middleware('permission:academic.vi
     Route::livewire('/semesters', SemesterIndex::class)->name('semesters');
     Route::livewire('/subjects', SubjectIndex::class)->name('subjects');
     Route::livewire('/divisions', DivisionIndex::class)->name('divisions');
+    Route::livewire('/divisions/{division}/batches', DivisionBatches::class)->name('divisions.batches');
     Route::livewire('/batches', BatchIndex::class)->name('batches');
     Route::livewire('/allocations', SubjectAllocationIndex::class)->name('allocations');
     Route::livewire('/periods', PeriodIndex::class)->name('periods');

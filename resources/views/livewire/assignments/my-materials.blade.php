@@ -1,10 +1,10 @@
 <div class="space-y-4">
     <div class="flex flex-wrap items-end gap-3">
         <div class="w-64">
-            <x-form.input name="search" label="Search" wire:model.live.debounce.300ms="search" placeholder="Search notes or slides..." />
+            <x-form.input name="search" :label="__('Search')" wire:model.live.debounce.300ms="search" :placeholder="__('Search notes or slides...')" />
         </div>
         <div class="w-72">
-            <x-form.select name="subject_id" label="Subject" :options="$subjects" wire:model.live="subject_id" placeholder="All subjects" />
+            <x-form.select name="subject_id" :label="__('Subject')" :options="$subjects" wire:model.live="subject_id" :placeholder="__('All subjects')" />
         </div>
     </div>
 
@@ -23,11 +23,11 @@
                             <p class="text-xs text-slate-600 dark:text-slate-400">{{ $material->description }}</p>
                         @endif
                     </div>
-                    <x-ui.button size="sm" variant="secondary" :href="route('materials.download', $material)">Download</x-ui.button>
+                    <x-ui.button size="sm" variant="secondary" :href="route('materials.download', $material)">{{ __('Download') }}</x-ui.button>
                 </div>
             @empty
                 <div class="px-4 py-8 text-center text-sm text-slate-500">
-                    No study material has been uploaded for your current semester subjects yet.
+                    {{ __('No study material has been uploaded for your current semester subjects yet.') }}
                 </div>
             @endforelse
         </div>

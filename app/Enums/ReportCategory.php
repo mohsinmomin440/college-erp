@@ -20,11 +20,11 @@ enum ReportCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::Attendance => 'Attendance',
-            self::Fees => 'Fees & Finance',
-            self::Exams => 'Exams & Results',
-            self::Admissions => 'Admissions',
-            self::Analytics => 'Student Analytics',
+            self::Attendance => __('Attendance'),
+            self::Fees => __('Fees & Finance'),
+            self::Exams => __('Exams & Results'),
+            self::Admissions => __('Admissions'),
+            self::Analytics => __('Student Analytics'),
         };
     }
 

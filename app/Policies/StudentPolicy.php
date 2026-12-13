@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\RoleName;
 use App\Models\Student;
 use App\Models\User;
 
@@ -38,5 +39,12 @@ final class StudentPolicy
     public function manage(User $actor): bool
     {
         return $actor->can('students.manage');
+    }
+
+    /** Personal data export (privacy request): Admin or Super Admin only. */
+    public function exportData(User $actor, Student $student): bool
+    {
+        return $actor->can('students.manage')
+            && $actor->hasAnyRole([RoleName::SuperAdmin->value, RoleName::Admin->value]);
     }
 }

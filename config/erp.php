@@ -75,6 +75,11 @@ return [
 
     'timezone' => 'Asia/Kolkata',
 
+    'supported_locales' => [
+        'en' => 'English',
+        'gu' => 'ગુજરાતી',
+    ],
+
     'formats' => [
         'date' => 'd-m-Y',
         'datetime' => 'd-m-Y h:i A',
@@ -113,5 +118,10 @@ return [
         // Set from the Settings UI once academic years exist (Phase 1).
         'current_year_id' => null,
         'current_semester_id' => null,
+    ],
+
+    'backup' => [
+        'mysqldump_path' => env('MYSQLDUMP_PATH', 'mysqldump'),
+        'keep_days' => 14,
     ],
 ];

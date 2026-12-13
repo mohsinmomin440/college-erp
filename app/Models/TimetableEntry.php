@@ -107,9 +107,11 @@ class TimetableEntry extends Model
      */
     public function scopeOn(Builder $query, CarbonInterface $date): Builder
     {
+        $day = $date->toDateString();
+
         return $query->where('day_of_week', $date->isoWeekday())
-            ->whereDate('effective_from', '<=', $date)
-            ->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date));
+            ->where('effective_from', '<=', $day)
+            ->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $day));
     }
 
     /**
@@ -120,8 +122,10 @@ class TimetableEntry extends Model
      */
     public function scopeOverlapping(Builder $query, CarbonInterface $from, ?CarbonInterface $to): Builder
     {
-        return $query->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->whereDate('effective_from', '<=', $to));
+        $fromDay = $from->toDateString();
+
+        return $query->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $fromDay))
+            ->when($to !== null, fn (Builder $q) => $q->where('effective_from', '<=', $to?->toDateString()));
     }
 
     public function isFor(CarbonInterface $date): bool

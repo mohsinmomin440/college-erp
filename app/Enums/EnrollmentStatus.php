@@ -19,7 +19,13 @@ enum EnrollmentStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Active => __('Active'),
+            self::Promoted => __('Promoted'),
+            self::Detained => __('Detained'),
+            self::Completed => __('Completed'),
+            self::Left => __('Left'),
+        };
     }
 
     public function color(): string

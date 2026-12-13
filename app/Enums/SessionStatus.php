@@ -12,7 +12,10 @@ enum SessionStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Open => __('Open'),
+            self::Locked => __('Locked'),
+        };
     }
 
     public function color(): string

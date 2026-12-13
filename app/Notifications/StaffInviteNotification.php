@@ -37,12 +37,12 @@ final class StaffInviteNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('You are invited to '.config('app.name'))
-            ->greeting('Hello!')
-            ->line('An account has been created for you on '.config('app.name').'.')
-            ->line('Your login ID is: **'.$this->loginId.'** (you can also log in with this email address).')
-            ->action('Set your password', $this->url)
-            ->line('This link expires on '.$this->expiresAt->format((string) config('erp.formats.datetime')).' and can be used only once.')
-            ->line('If you did not expect this email, you can ignore it.');
+            ->subject(__('You are invited to :app', ['app' => config('app.name')]))
+            ->greeting(__('Hello!'))
+            ->line(__('An account has been created for you on :app.', ['app' => config('app.name')]))
+            ->line(__('Your login ID is: **:id** (you can also log in with this email address).', ['id' => $this->loginId]))
+            ->action(__('Set your password'), $this->url)
+            ->line(__('This link expires on :date and can be used only once.', ['date' => $this->expiresAt->translatedFormat((string) config('erp.formats.datetime'))]))
+            ->line(__('If you did not expect this email, you can ignore it.'));
     }
 }

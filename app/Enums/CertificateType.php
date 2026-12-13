@@ -19,10 +19,10 @@ enum CertificateType: string
     public function label(): string
     {
         return match ($this) {
-            self::Bonafide => 'Bonafide Certificate',
-            self::Character => 'Character Certificate',
-            self::Tc => 'Transfer Certificate (TC)',
-            self::MarksheetCopy => 'Marksheet Copy',
+            self::Bonafide => __('Bonafide Certificate'),
+            self::Character => __('Character Certificate'),
+            self::Tc => __('Transfer Certificate (TC)'),
+            self::MarksheetCopy => __('Marksheet Copy'),
         };
     }
 

@@ -81,7 +81,7 @@ final class AssignmentShow extends Component
         $this->marks = '';
         $this->feedback = '';
         $this->dispatch('close-modal', name: self::GRADE_MODAL);
-        Toast::success('Submission graded.', $this);
+        Toast::success(__('Submission graded.'), $this);
     }
 
     public function render(AssignmentService $assignments): View

@@ -1,6 +1,6 @@
-<x-layouts::app title="Admin dashboard">
+<x-layouts::app :title="__('Admin dashboard')">
     @include('dashboards._skeleton', [
-        'cards' => ['Students' => 'Coming soon', 'Faculty' => 'Coming soon', "Today's attendance" => 'Coming soon', 'Fees collected today' => 'Coming soon'],
-        'welcome' => 'Your Admin dashboard is ready. Widgets appear here as each module is built.',
+        'cards' => [__('Students') => __('Coming soon'), __('Faculty') => __('Coming soon'), __("Today's attendance") => __('Coming soon'), __('Fees collected today') => __('Coming soon')],
+        'welcome' => __('Your Admin dashboard is ready. Widgets appear here as each module is built.'),
     ])
 </x-layouts::app>

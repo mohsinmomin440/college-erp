@@ -35,23 +35,28 @@ final class AttendanceShortageNotification extends Notification implements Shoul
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Attendance below '.$this->minimum.'% in '.$this->subject->code)
+            ->subject(__('Attendance below :min% in :code', ['min' => $this->minimum, 'code' => $this->subject->code]))
             ->line($this->message())
-            ->line('Students below the minimum may not be allowed to sit the examination.')
-            ->action('View attendance', route('attendance.student', $this->student->id));
+            ->line(__('Students below the minimum may not be allowed to sit the examination.'))
+            ->action(__('View attendance'), route('attendance.student', $this->student->id));
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        return ['title' => 'Attendance shortage', 'message' => $this->message(), 'url' => route('attendance.student', $this->student->id)];
+        return ['title' => __('Attendance shortage'), 'message' => $this->message(), 'url' => route('attendance.student', $this->student->id)];
     }
 
     private function message(): string
     {
         $this->student->loadMissing('user:id,name');
 
-        return sprintf('%s has %s%% attendance in %s %s (minimum %s%%).',
-            $this->student->user->name, number_format($this->percent, 2), $this->subject->code, $this->subject->name, $this->minimum);
+        return __(':name has :percent% attendance in :code :subject (minimum :min%).', [
+            'name' => $this->student->user->name,
+            'percent' => number_format($this->percent, 2),
+            'code' => $this->subject->code,
+            'subject' => $this->subject->name,
+            'min' => $this->minimum,
+        ]);
     }
 }

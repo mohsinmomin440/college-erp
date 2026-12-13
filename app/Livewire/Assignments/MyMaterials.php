@@ -61,6 +61,6 @@ final class MyMaterials extends Component
         return view('livewire.assignments.my-materials', [
             'materials' => $materials,
             'subjects' => $subjects,
-        ])->title('Study Materials');
+        ])->title(__('Study Materials'));
     }
 }

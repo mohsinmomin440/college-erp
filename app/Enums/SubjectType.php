@@ -13,7 +13,11 @@ enum SubjectType: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Theory => __('Theory'),
+            self::Practical => __('Practical'),
+            self::Elective => __('Elective'),
+        };
     }
 
     public function color(): string

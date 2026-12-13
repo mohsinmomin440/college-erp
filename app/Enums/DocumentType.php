@@ -20,11 +20,11 @@ enum DocumentType: string
     public function label(): string
     {
         return match ($this) {
-            self::Photo => 'Passport photo',
-            self::Marksheet => 'Previous marksheet',
-            self::LeavingCertificate => 'Leaving certificate',
-            self::IdProof => 'ID proof (Aadhaar etc.)',
-            self::CategoryCertificate => 'Category certificate',
+            self::Photo => __('Passport photo'),
+            self::Marksheet => __('Previous marksheet'),
+            self::LeavingCertificate => __('Leaving certificate'),
+            self::IdProof => __('ID proof (Aadhaar etc.)'),
+            self::CategoryCertificate => __('Category certificate'),
         };
     }
 

@@ -12,6 +12,7 @@ use App\Models\Concession;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +47,7 @@ final class ConcessionService
             throw new FeeException('Give a reason (at least 5 characters).');
         }
 
-        return Concession::query()->create([
+        $concession = Concession::query()->create([
             'student_id' => $student->id,
             'academic_year_id' => $yearId,
             'student_fee_id' => $invoice?->id,
@@ -57,6 +58,10 @@ final class ConcessionService
             'status' => ApprovalStatus::Requested,
             'requested_by' => $actor->id,
         ]);
+
+        DashboardCache::invalidate('admin', 'accountant');
+
+        return $concession;
     }
 
     /**
@@ -94,6 +99,8 @@ final class ConcessionService
                     $this->ledger->applyConcession($fee, $concession);
                 }
             }
+
+            DashboardCache::invalidate('admin', 'accountant');
 
             return $concession;
         });

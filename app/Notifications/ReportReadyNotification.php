@@ -28,8 +28,8 @@ final class ReportReadyNotification extends Notification
     {
         return [
             'category' => 'reports',
-            'title' => 'Report ready: '.$this->reportTitle,
-            'message' => strtoupper($this->format).' export has finished generating and is ready to download.',
+            'title' => __('Report ready: :title', ['title' => $this->reportTitle]),
+            'message' => __(':format export has finished generating and is ready to download.', ['format' => strtoupper($this->format)]),
             'url' => route('reports.exports.download', $this->uploadId),
         ];
     }

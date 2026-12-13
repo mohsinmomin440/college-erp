@@ -18,9 +18,9 @@ enum ConcessionType: string
     public function label(): string
     {
         return match ($this) {
-            self::Scholarship => 'Scholarship',
-            self::Waiver => 'Waiver',
-            self::Sibling => 'Sibling',
+            self::Scholarship => __('Scholarship'),
+            self::Waiver => __('Waiver'),
+            self::Sibling => __('Sibling'),
         };
     }
 

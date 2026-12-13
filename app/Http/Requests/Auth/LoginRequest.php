@@ -26,6 +26,6 @@ final class LoginRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['login' => 'login ID or email'];
+        return ['login' => __('login ID or email')];
     }
 }

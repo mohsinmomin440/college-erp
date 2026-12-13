@@ -95,7 +95,7 @@ final class MyAssignments extends Component
         $this->submissionFile = null;
         $this->submittingAssignmentId = null;
         $this->dispatch('close-modal', name: self::SUBMIT_MODAL);
-        Toast::success('Assignment submitted.', $this);
+        Toast::success(__('Assignment submitted.'), $this);
     }
 
     public function render(): View
@@ -151,17 +151,17 @@ final class MyAssignments extends Component
             'student' => $student,
             'items' => $items,
             'submittingAssignment' => $submittingAssignment,
-        ])->title($isParent ? 'Child Assignments' : 'My Assignments');
+        ])->title($isParent ? __('Child Assignments') : __('My Assignments'));
     }
 
     /** @return array{label: string, color: string} */
     public static function badgeForState(string $state): array
     {
         return match ($state) {
-            'graded' => ['label' => 'Graded', 'color' => 'emerald'],
-            'submitted' => ['label' => 'Submitted', 'color' => 'indigo'],
-            'overdue' => ['label' => 'Overdue', 'color' => 'rose'],
-            default => ['label' => 'Due', 'color' => 'amber'],
+            'graded' => ['label' => __('Graded'), 'color' => 'emerald'],
+            'submitted' => ['label' => __('Submitted'), 'color' => 'indigo'],
+            'overdue' => ['label' => __('Overdue'), 'color' => 'rose'],
+            default => ['label' => __('Due'), 'color' => 'amber'],
         };
     }
 

@@ -14,6 +14,7 @@ use App\Models\MarkSheet;
 use App\Models\Result;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Services\Exams\CgpaSnapshotService;
 use App\Services\Exams\MarksService;
 use Illuminate\Support\Carbon;
@@ -138,6 +139,7 @@ final class PublishResultsAction
         });
 
         if ($publishedCount > 0) {
+            DashboardCache::invalidate('admin', 'hod');
             ResultsPublished::dispatch($exam->refresh());
         } else {
             $exam->refresh();

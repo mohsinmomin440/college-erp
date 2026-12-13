@@ -63,9 +63,13 @@ use App\Services\Fees\Gateways\RazorpayGateway;
 use App\Support\AcademicContext;
 use App\Support\ActiveRole;
 use App\Support\Navigation;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
@@ -97,8 +101,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+
         // Catch N+1 queries during development and tests (Section 0, rule 11).
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        RateLimiter::for('api', function (Request $request): Limit {
+            $user = $request->user() ?? $request->user('sanctum');
+
+            return Limit::perMinute(60)->by(
+                $user !== null ? 'user:'.$user->getKey() : 'ip:'.($request->ip() ?? 'unknown'),
+            );
+        });
 
         // Roadmap 5.3-E: min 10 chars, mixed case, numbers and symbols.
         Password::defaults(fn (): Password => Password::min(10)->mixedCase()->numbers()->symbols());

@@ -36,7 +36,7 @@ final class NoticeBoard extends Component
     {
         abort_unless($this->actor()->can('notices.view'), 403);
         $notices->markAllRead($this->actor());
-        Toast::success('All notices marked as read.', $this);
+        Toast::success(__('All notices marked as read.'), $this);
     }
 
     private function actor(): User
@@ -76,6 +76,6 @@ final class NoticeBoard extends Component
             'notices' => $query->paginate(15),
             'unreadCount' => $unreadCount,
             'canManage' => $user->can('notices.manage'),
-        ])->title('Notices');
+        ])->title(__('Notices'));
     }
 }

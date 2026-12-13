@@ -19,10 +19,10 @@ enum CertificateStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Requested => 'Requested',
-            self::Approved => 'Approved',
-            self::Rejected => 'Rejected',
-            self::Issued => 'Issued',
+            self::Requested => __('Requested'),
+            self::Approved => __('Approved'),
+            self::Rejected => __('Rejected'),
+            self::Issued => __('Issued'),
         };
     }
 

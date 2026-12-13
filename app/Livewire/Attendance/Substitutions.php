@@ -38,6 +38,7 @@ final class Substitutions extends Component
 
     public function assign(int $entryId, SubstitutionService $substitutions): void
     {
+        abort_unless($this->actor()->can('attendance.override'), 403);
         $entry = $this->entries()->firstWhere('id', $entryId) ?? abort(404);
         $this->validate(["substitute.$entryId" => ['required', 'integer', Rule::exists('faculties', 'id')]], [], ["substitute.$entryId" => 'substitute']);
 

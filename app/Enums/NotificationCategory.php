@@ -21,12 +21,12 @@ enum NotificationCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::Notices => 'Notices',
-            self::Attendance => 'Attendance',
-            self::Leave => 'Leave',
-            self::Fees => 'Fees',
-            self::Exams => 'Exams & results',
-            self::Certificates => 'Certificates',
+            self::Notices => __('Notices'),
+            self::Attendance => __('Attendance'),
+            self::Leave => __('Leave'),
+            self::Fees => __('Fees'),
+            self::Exams => __('Exams & results'),
+            self::Certificates => __('Certificates'),
         };
     }
 
@@ -45,12 +45,12 @@ enum NotificationCategory: string
     public function description(): string
     {
         return match ($this) {
-            self::Notices => 'New college, department, course, or class notices (off by default to avoid mass mail).',
-            self::Attendance => 'Attendance shortage alerts when subject attendance drops below the minimum.',
-            self::Leave => 'Leave approval and rejection decisions.',
-            self::Fees => 'Fee payment receipts and upcoming installment reminders.',
-            self::Exams => 'Exam results published and revaluation decisions.',
-            self::Certificates => 'Certificate issuance notifications.',
+            self::Notices => __('New college, department, course, or class notices (off by default to avoid mass mail).'),
+            self::Attendance => __('Attendance shortage alerts when subject attendance drops below the minimum.'),
+            self::Leave => __('Leave approval and rejection decisions.'),
+            self::Fees => __('Fee payment receipts and upcoming installment reminders.'),
+            self::Exams => __('Exam results published and revaluation decisions.'),
+            self::Certificates => __('Certificate issuance notifications.'),
         };
     }
 

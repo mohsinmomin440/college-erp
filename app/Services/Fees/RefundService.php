@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\Refund;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -49,10 +50,14 @@ final class RefundService
             throw new FeeException('Give a reason (at least 5 characters).');
         }
 
-        return Refund::query()->create([
+        $refund = Refund::query()->create([
             'payment_id' => $payment->id, 'amount_paise' => $amount, 'reason' => trim($reason),
             'status' => ApprovalStatus::Requested, 'requested_by' => $actor->id,
         ]);
+
+        DashboardCache::invalidate('admin', 'accountant');
+
+        return $refund;
     }
 
     /**
@@ -84,6 +89,8 @@ final class RefundService
             ])->save();
 
             if (! $approve) {
+                DashboardCache::invalidate('admin', 'accountant');
+
                 return $refund;
             }
 

@@ -22,6 +22,6 @@ final class ConfirmTwoFactorRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['code.regex' => 'Enter the 6-digit code from your authenticator app.'];
+        return ['code.regex' => __('Enter the 6-digit code from your authenticator app.')];
     }
 }

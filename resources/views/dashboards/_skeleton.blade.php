@@ -6,6 +6,6 @@
         @endforeach
     </div>
     <x-ui.card>
-        <x-ui.empty-state :title="'Welcome, '.auth()->user()->name" :description="$welcome" />
+        <x-ui.empty-state :title="__('Welcome, :name', ['name' => auth()->user()->name])" :description="$welcome" />
     </x-ui.card>
 </div>

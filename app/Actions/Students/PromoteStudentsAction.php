@@ -14,6 +14,7 @@ use App\Models\Semester;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use App\Services\Students\DivisionSeatService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,10 @@ final class PromoteStudentsAction
             });
         } catch (DryRunRollback) {
             // every change of the dry run is rolled back
+        }
+
+        if (! $dryRun) {
+            DashboardCache::invalidate();
         }
 
         return new PromotionResult($dryRun, $rows);

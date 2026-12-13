@@ -104,6 +104,6 @@ final class TimetableView extends Component
             'cells' => $entries->groupBy(fn (TimetableEntry $e): string => $e->day_of_week->value.'-'.$e->period_id)->all(),
             'showDivision' => in_array($this->mode, ['faculty', 'room'], true),
             'workload' => $this->mode === 'faculty' ? ['lectures' => $entries->count(), 'hours' => round($minutes / 60, 1)] : null,
-        ])->title('Timetable · '.$title);
+        ])->title(__('Timetable').' · '.$title);
     }
 }

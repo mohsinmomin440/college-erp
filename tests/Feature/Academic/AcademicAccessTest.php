@@ -85,7 +85,7 @@ it('seeds the demo academic structure idempotently', function () {
     $this->seed($seeders);
 
     expect($counts())->toBe($first)
-        ->and($first)->toBe([1, 3, 5, 30, 35, 4, 2, 4, 7, 5, 7, 8])
+        ->and($first)->toBe([1, 3, 5, 30, 40, 4, 8, 13, 7, 5, 7, 8])
         ->and(AcademicYear::current()?->name)->toBe('2026-27')
         ->and(setting('academic.current_year_id'))->toBe(AcademicYear::current()?->id);
 });

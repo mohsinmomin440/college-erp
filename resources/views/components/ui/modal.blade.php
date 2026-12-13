@@ -16,7 +16,7 @@
             @if ($title)
                 <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
                     <h2 id="modal-{{ $name }}-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ $title }}</h2>
-                    <button type="button" class="rounded-lg p-1 text-slate-400 hover:text-slate-600" x-on:click="open = false" aria-label="Close">✕</button>
+                    <button type="button" class="rounded-lg p-1 text-slate-400 hover:text-slate-600" x-on:click="open = false" aria-label="{{ __('Close') }}">✕</button>
                 </div>
             @endif
             <div class="px-6 py-4">{{ $slot }}</div>

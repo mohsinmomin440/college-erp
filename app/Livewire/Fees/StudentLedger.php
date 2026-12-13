@@ -25,7 +25,6 @@ use App\Support\Money;
 use App\Support\Toast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -93,13 +92,7 @@ final class StudentLedger extends Component
         $this->studentId = $student->id;
 
         // Show today's fines: same idempotent calculation as the nightly job.
-        foreach (StudentFee::query()->where('student_id', $student->id)->whereIn('status', [FeeStatus::Pending, FeeStatus::Partial, FeeStatus::Overdue])->pluck('id') as $id) {
-            DB::transaction(function () use ($ledger, $id): void {
-                $fee = $ledger->lock($id);
-                $ledger->recalculateFines($fee);
-                $ledger->refresh($fee);
-            });
-        }
+        $ledger->refreshStudentInvoices($student);
     }
 
     public function startCollect(?int $invoiceId = null): void
@@ -144,7 +137,7 @@ final class StudentLedger extends Component
         }
 
         $this->dispatch('close-modal', name: self::COLLECT);
-        Toast::success($payment->amount_paise->format().' received. Receipt '.$payment->receipt()->value('receipt_no').'.', $this);
+        Toast::success(__(':amount received. Receipt :receipt.', ['amount' => $payment->amount_paise->format(), 'receipt' => (string) $payment->receipt()->value('receipt_no')]), $this);
     }
 
     public function startConcession(): void
@@ -182,7 +175,7 @@ final class StudentLedger extends Component
         }
 
         $this->dispatch('close-modal', name: self::CONCESSION);
-        Toast::success('Concession requested. An Admin will review it.', $this);
+        Toast::success(__('Concession requested. An Admin will review it.'), $this);
     }
 
     public function startRefund(int $paymentId): void
@@ -213,7 +206,7 @@ final class StudentLedger extends Component
         }
 
         $this->dispatch('close-modal', name: self::REFUND);
-        Toast::success('Refund requested. An Admin will review it.', $this);
+        Toast::success(__('Refund requested. An Admin will review it.'), $this);
     }
 
     public function startWaive(int $installmentId): void
@@ -239,7 +232,7 @@ final class StudentLedger extends Component
         }
 
         $this->dispatch('close-modal', name: self::WAIVE);
-        Toast::success('Fine waived.', $this);
+        Toast::success(__('Fine waived.'), $this);
     }
 
     private function canRequestConcession(): bool
@@ -310,6 +303,6 @@ final class StudentLedger extends Component
             'concessionTypes' => ConcessionType::options(),
             'canPay' => $this->actor()->can('pay', [StudentFee::class, $student]) && $online->available(),
             'refundPayment' => $this->refundPaymentId !== null ? $payments->firstWhere('id', $this->refundPaymentId) : null,
-        ])->title('Fees — '.$student->user->name);
+        ])->title(__('Fees').' — '.$student->user->name);
     }
 }

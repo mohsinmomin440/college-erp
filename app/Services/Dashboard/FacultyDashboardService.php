@@ -53,7 +53,8 @@ final class FacultyDashboardService
             ];
         }
 
-        $todayLectures = $this->attendance->lecturesFor($faculty, today());
+        $dayBlocker = $this->attendance->dayBlocker(today());
+        $todayLectures = $this->attendance->lecturesFor($faculty, today(), $dayBlocker !== null);
         $markedTodayCount = $todayLectures->filter(
             fn (array $row): bool => $row['session'] !== null && $row['session']->submitted_at !== null,
         )->count();
@@ -66,23 +67,17 @@ final class FacultyDashboardService
             ->whereNull('sub.graded_at')
             ->count();
 
-        $gradedCount = (int) DB::table('assignment_submissions as sub')
+        $submissionTotals = DB::table('assignment_submissions as sub')
             ->join('assignments as a', 'a.id', '=', 'sub.assignment_id')
             ->join('subject_allocations as sa', 'sa.id', '=', 'a.subject_allocation_id')
             ->whereNull('a.deleted_at')
             ->where('sa.faculty_id', $faculty->id)
             ->when($yearId > 0, fn ($q) => $q->where('sa.academic_year_id', $yearId))
-            ->whereNotNull('sub.graded_at')
-            ->count();
+            ->selectRaw('COALESCE(SUM(CASE WHEN sub.graded_at IS NOT NULL THEN 1 ELSE 0 END), 0) as graded_count, COALESCE(SUM(CASE WHEN sub.graded_at IS NULL THEN 1 ELSE 0 END), 0) as ungraded_count')
+            ->first();
 
-        $ungradedInYearCount = (int) DB::table('assignment_submissions as sub')
-            ->join('assignments as a', 'a.id', '=', 'sub.assignment_id')
-            ->join('subject_allocations as sa', 'sa.id', '=', 'a.subject_allocation_id')
-            ->whereNull('a.deleted_at')
-            ->where('sa.faculty_id', $faculty->id)
-            ->when($yearId > 0, fn ($q) => $q->where('sa.academic_year_id', $yearId))
-            ->whereNull('sub.graded_at')
-            ->count();
+        $gradedCount = $submissionTotals !== null ? (int) $submissionTotals->graded_count : 0;
+        $ungradedInYearCount = $submissionTotals !== null ? (int) $submissionTotals->ungraded_count : 0;
 
         $draftMarkSheetsCount = (int) DB::table('mark_sheets as ms')
             ->join('exams as e', 'e.id', '=', 'ms.exam_id')
@@ -145,9 +140,9 @@ final class FacultyDashboardService
         $submissionChart = ($gradedCount + $ungradedInYearCount) > 0
             ? [
                 'type' => 'doughnut',
-                'title' => 'Assignment grading progress',
+                'title' => __('Assignment grading progress'),
                 'legend' => true,
-                'labels' => ['Graded', 'Pending grading'],
+                'labels' => [__('Graded'), __('Pending grading')],
                 'datasets' => [[
                     'data' => [$gradedCount, $ungradedInYearCount],
                     'backgroundColor' => ['#10b981', '#f59e0b'],
@@ -157,7 +152,7 @@ final class FacultyDashboardService
 
         return [
             'hasFaculty' => true,
-            'dayBlocker' => $this->attendance->dayBlocker(today()),
+            'dayBlocker' => $dayBlocker,
             'kpis' => [
                 'todayLecturesCount' => $todayLectures->count(),
                 'markedTodayCount' => $markedTodayCount,
@@ -167,11 +162,11 @@ final class FacultyDashboardService
             'charts' => [
                 'attendanceBySubject' => [
                     'type' => 'bar',
-                    'title' => 'Average attendance % by allocated subject',
+                    'title' => __('Average attendance % by allocated subject'),
                     'suggestedMax' => 100,
                     'labels' => $attLabels,
                     'datasets' => [[
-                        'label' => 'Attendance %',
+                        'label' => __('Attendance %'),
                         'data' => $attData,
                         'backgroundColor' => '#4f46e5',
                         'borderRadius' => 6,

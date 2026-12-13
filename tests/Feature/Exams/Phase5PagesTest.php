@@ -40,8 +40,8 @@ it('seeds an external exam with hall tickets, verified marks, published results 
     $this->seed(ExamDemoSeeder::class);
 
     expect(Exam::query()->count())->toBe(1)
-        ->and(HallTicket::query()->count())->toBe(8)
-        ->and(Result::query()->whereNotNull('published_at')->count())->toBe(8)
+        ->and(HallTicket::query()->count())->toBe(120)
+        ->and(Result::query()->whereNotNull('published_at')->count())->toBe(120)
         ->and(CertificateRequest::query()->count())->toBe(1);
 });
 

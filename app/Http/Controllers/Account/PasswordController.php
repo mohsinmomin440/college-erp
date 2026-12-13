@@ -26,7 +26,7 @@ final class PasswordController extends Controller
 
         $passwords->update($user, (string) $request->validated('password'), $request->session()->getId());
 
-        Toast::success('Password changed. Other devices have been logged out.');
+        Toast::success(__('Password changed. Other devices have been logged out.'));
 
         return redirect()->route('dashboard');
     }

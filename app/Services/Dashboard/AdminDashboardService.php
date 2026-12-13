@@ -44,7 +44,7 @@ final class AdminDashboardService
 
     public static function cacheKey(int $yearId): string
     {
-        return 'dashboard.admin.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.admin.v'.DashboardCache::version('admin').'.y'.$yearId.'.'.today()->toDateString().'.'.app()->getLocale();
     }
 
     /** @return array<string, mixed> */
@@ -217,10 +217,10 @@ final class AdminDashboardService
 
         return [
             'type' => 'bar',
-            'title' => 'Active students by course',
+            'title' => __('Active students by course'),
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Students',
+                'label' => __('Students'),
                 'data' => $data,
                 'backgroundColor' => '#4f46e5',
                 'borderRadius' => 6,
@@ -246,11 +246,11 @@ final class AdminDashboardService
 
         return [
             'type' => 'line',
-            'title' => 'Monthly attendance %',
+            'title' => __('Monthly attendance %'),
             'suggestedMax' => 100,
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Attendance %',
+                'label' => __('Attendance %'),
                 'data' => $data,
                 'borderColor' => '#0ea5e9',
                 'backgroundColor' => 'rgba(14, 165, 233, 0.15)',
@@ -286,16 +286,16 @@ final class AdminDashboardService
             /** @var Carbon $month */
             $month = today()->subMonths($i)->startOfMonth();
             $key = $month->format('Y-m');
-            $labels[] = $month->format('M Y');
+            $labels[] = $month->translatedFormat('M Y');
             $data[] = $byMonth[$key] ?? 0.0;
         }
 
         return [
             'type' => 'bar',
-            'title' => 'Monthly net fee collection (₹)',
+            'title' => __('Monthly net fee collection (₹)'),
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Collected (₹)',
+                'label' => __('Collected (₹)'),
                 'data' => $data,
                 'backgroundColor' => '#10b981',
                 'borderRadius' => 6,

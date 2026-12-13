@@ -35,16 +35,16 @@ final class PaymentReceivedNotification extends Notification implements ShouldQu
         $receipts = app(ReceiptService::class);
 
         return (new MailMessage)
-            ->subject('Payment received — '.$this->receipt->receipt_no)
+            ->subject(__('Payment received — :receipt', ['receipt' => $this->receipt->receipt_no]))
             ->line($this->message())
-            ->line('The receipt is attached.')
+            ->line(__('The receipt is attached.'))
             ->attachData($receipts->content($this->receipt), $receipts->fileName($this->receipt), ['mime' => 'application/pdf']);
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        return ['title' => 'Payment received', 'message' => $this->message(), 'url' => route('fees.receipt', $this->receipt)];
+        return ['title' => __('Payment received'), 'message' => $this->message(), 'url' => route('fees.receipt', $this->receipt)];
     }
 
     private function message(): string
@@ -52,7 +52,11 @@ final class PaymentReceivedNotification extends Notification implements ShouldQu
         $this->receipt->loadMissing(['payment.student.user', 'payment.invoice']);
         $payment = $this->receipt->payment;
 
-        return sprintf('%s received for %s (invoice %s). Receipt %s.', $payment->amount_paise->format(), $payment->student->user->name,
-            $payment->invoice->invoice_no, $this->receipt->receipt_no);
+        return __(':amount received for :name (invoice :invoice). Receipt :receipt.', [
+            'amount' => $payment->amount_paise->format(),
+            'name' => $payment->student->user->name,
+            'invoice' => $payment->invoice->invoice_no,
+            'receipt' => $this->receipt->receipt_no,
+        ]);
     }
 }

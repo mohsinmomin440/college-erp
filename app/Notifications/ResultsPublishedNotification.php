@@ -32,16 +32,16 @@ final class ResultsPublishedNotification extends Notification implements ShouldQ
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Exam results published — '.$this->examName())
+            ->subject(__('Exam results published — :exam', ['exam' => $this->examName()]))
             ->line($this->message())
-            ->action('View result', route('results.me'));
+            ->action(__('View result'), route('results.me'));
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => 'Results published',
+            'title' => __('Results published'),
             'message' => $this->message(),
             'url' => route('results.me'),
         ];
@@ -58,13 +58,12 @@ final class ResultsPublishedNotification extends Notification implements ShouldQ
     {
         $this->result->loadMissing(['student.user:id,name', 'exam:id,name', 'semester:id,name']);
 
-        return sprintf(
-            '%s results for %s (%s) are published: %s (SGPA: %s).',
-            $this->result->exam->name,
-            $this->result->student->user->name,
-            $this->result->semester->name,
-            $this->result->result_status->label(),
-            $this->result->sgpa ?? '—',
-        );
+        return __(':exam results for :name (:semester) are published: :status (SGPA: :sgpa).', [
+            'exam' => $this->result->exam->name,
+            'name' => $this->result->student->user->name,
+            'semester' => $this->result->semester->name,
+            'status' => $this->result->result_status->label(),
+            'sgpa' => $this->result->sgpa ?? '—',
+        ]);
     }
 }

@@ -55,17 +55,17 @@ class AcademicDemoSeeder extends Seeder
                 5 => ['Web Development', 'Software Engineering', 'Computer Networks', 'Python Programming', 'Web Lab'],
             ]],
             'BSCIT' => ['CS', 'B.Sc. Information Technology', [
-                1 => ['Digital Electronics', 'Programming Principles', 'Discrete Mathematics', 'Electronics Lab'],
+                1 => ['Digital Electronics', 'Programming Principles', 'Discrete Mathematics', 'Database Concepts', 'Electronics Lab'],
             ]],
             'BCOM' => ['COM', 'Bachelor of Commerce', [
                 1 => ['Financial Accounting I', 'Business Economics', 'Business Communication', 'Principles of Management'],
                 3 => ['Corporate Accounting', 'Cost Accounting', 'Business Law', 'Income Tax'],
             ]],
             'BBA' => ['MGT', 'Bachelor of Business Administration', [
-                1 => ['Management Concepts', 'Business Statistics', 'Marketing Basics', 'Organisational Behaviour'],
+                1 => ['Management Concepts', 'Business Statistics', 'Marketing Basics', 'Organisational Behaviour', 'Financial Accounting', 'Business Ethics'],
             ]],
             'BMS' => ['MGT', 'Bachelor of Management Studies', [
-                1 => ['Business Environment', 'Managerial Economics', 'Introduction to Finance', 'Computer Applications in Business'],
+                1 => ['Business Environment', 'Managerial Economics', 'Introduction to Finance', 'Computer Applications in Business', 'Organizational Skills', 'Quantitative Techniques'],
             ]],
         ];
 
@@ -97,12 +97,18 @@ class AcademicDemoSeeder extends Seeder
         );
 
         $bcaA = $division('BCA', 1, 'A');
-        $division('BCA', 1, 'B');
-        $division('BCA', 3, 'A');
-        $division('BCOM', 1, 'A');
+        $bcaB = $division('BCA', 1, 'B');
+        $bca3A = $division('BCA', 3, 'A');
+        $bcomA = $division('BCOM', 1, 'A');
 
         $a1 = Batch::query()->firstOrCreate(['division_id' => $bcaA->id, 'name' => 'A1']);
         Batch::query()->firstOrCreate(['division_id' => $bcaA->id, 'name' => 'A2']);
+        Batch::query()->firstOrCreate(['division_id' => $bcaB->id, 'name' => 'B1']);
+        Batch::query()->firstOrCreate(['division_id' => $bcaB->id, 'name' => 'B2']);
+        Batch::query()->firstOrCreate(['division_id' => $bca3A->id, 'name' => 'A1']);
+        Batch::query()->firstOrCreate(['division_id' => $bca3A->id, 'name' => 'A2']);
+        Batch::query()->firstOrCreate(['division_id' => $bcomA->id, 'name' => 'A1']);
+        Batch::query()->firstOrCreate(['division_id' => $bcomA->id, 'name' => 'A2']);
 
         foreach ([['Room 101', RoomType::Classroom, 60], ['Room 102', RoomType::Classroom, 60], ['Room 103', RoomType::Classroom, 60],
             ['Room 104', RoomType::Classroom, 60], ['Computer Lab 1', RoomType::Lab, 30], ['Computer Lab 2', RoomType::Lab, 30],
@@ -116,21 +122,39 @@ class AcademicDemoSeeder extends Seeder
             Holiday::query()->firstOrCreate(['academic_year_id' => $year->id, 'date' => $date], ['title' => $title, 'type' => $type]);
         }
 
-        $faculty = Faculty::query()->where('employee_code', 'EMP-DEMO-0004')->first();
-        $hod = Faculty::query()->where('employee_code', 'EMP-DEMO-0003')->first();
+        $facultyByCode = Faculty::query()->get()->keyBy('employee_code');
+        $faculty = $facultyByCode->get('EMP-DEMO-0004');
+        $hod = $facultyByCode->get('EMP-DEMO-0003');
 
         if ($faculty === null || $hod === null) {
             return; // DemoUserSeeder not run
         }
 
-        $allocate = fn (string $subject, Faculty $teacher, ?Batch $batch = null) => SubjectAllocation::query()->firstOrCreate(
-            ['academic_year_id' => $year->id, 'subject_id' => Subject::query()->where('code', $subject)->value('id'), 'division_id' => $bcaA->id, 'batch_id' => $batch?->id],
+        $allocate = fn (string $subject, Division $div, Faculty $teacher, ?Batch $batch = null) => SubjectAllocation::query()->firstOrCreate(
+            ['academic_year_id' => $year->id, 'subject_id' => Subject::query()->where('code', $subject)->value('id'), 'division_id' => $div->id, 'batch_id' => $batch?->id],
             ['faculty_id' => $teacher->id],
         );
 
-        $allocate('BCA-101', $faculty);
-        $allocate('BCA-102', $faculty);
-        $allocate('BCA-103', $hod);
-        $allocate('BCA-105', $faculty, $a1);
+        $allocate('BCA-101', $bcaA, $faculty);
+        $allocate('BCA-102', $bcaA, $faculty);
+        $allocate('BCA-103', $bcaA, $hod);
+        $allocate('BCA-105', $bcaA, $faculty, $a1);
+
+        $cs2 = $facultyByCode->get('EMP-DEMO-0005') ?? $faculty;
+        $cs3 = $facultyByCode->get('EMP-DEMO-0006') ?? $faculty;
+        $cs4 = $facultyByCode->get('EMP-DEMO-0007') ?? $hod;
+        $com1 = $facultyByCode->get('EMP-DEMO-0008') ?? $faculty;
+        $com2 = $facultyByCode->get('EMP-DEMO-0009') ?? $hod;
+        $com3 = $facultyByCode->get('EMP-DEMO-0010') ?? $faculty;
+
+        $allocate('BCA-101', $bcaB, $cs2);
+        $allocate('BCA-102', $bcaB, $cs3);
+        $allocate('BCA-103', $bcaB, $cs4);
+        $allocate('BCA-301', $bca3A, $cs2);
+        $allocate('BCA-302', $bca3A, $cs3);
+        $allocate('BCA-303', $bca3A, $cs4);
+        $allocate('BCOM-101', $bcomA, $com1);
+        $allocate('BCOM-102', $bcomA, $com2);
+        $allocate('BCOM-103', $bcomA, $com3);
     }
 }

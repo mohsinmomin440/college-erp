@@ -21,13 +21,13 @@ enum RoleName: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Super Admin',
-            self::Admin => 'Admin',
-            self::Hod => 'HOD',
-            self::Faculty => 'Faculty',
-            self::Accountant => 'Accountant',
-            self::Student => 'Student',
-            self::Parent => 'Parent',
+            self::SuperAdmin => __('Super Admin'),
+            self::Admin => __('Admin'),
+            self::Hod => __('HOD'),
+            self::Faculty => __('Faculty'),
+            self::Accountant => __('Accountant'),
+            self::Student => __('Student'),
+            self::Parent => __('Parent'),
         };
     }
 

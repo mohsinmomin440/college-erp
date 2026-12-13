@@ -13,6 +13,7 @@ use App\Livewire\Concerns\ManagesStaffAccounts;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\Accounts\StaffScope;
+use App\Support\DataMask;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -41,10 +42,14 @@ final class StaffIndex extends BaseDataTable
 
     protected function columns(): array
     {
+        $full = DataMask::canSeeFullPersonalData($this->actor());
+
         return [
             Column::make('login_id', 'Employee code')->sortable()->searchable(),
             Column::make('name', 'Name')->sortable()->searchable(),
-            Column::make('email', 'Email')->searchable(),
+            Column::make('email', 'Email')->searchable($full)->format(fn (Model $u): string => $u instanceof User
+                ? ($full ? ($u->email ?? '—') : DataMask::email($u->email))
+                : '—'),
             Column::make('roles', 'Roles')->html()->format(fn (Model $u): string => $this->roleBadges($u)),
             Column::make('department', 'Department')->format(fn (Model $u): string => $u->getRelationValue('faculty')?->department->code ?? '—'),
             Column::make('status', 'Status')->html()->format(fn (Model $u): string => $this->statusBadge($u)),

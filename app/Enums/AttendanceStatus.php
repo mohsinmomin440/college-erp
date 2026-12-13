@@ -18,7 +18,12 @@ enum AttendanceStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Present => __('Present'),
+            self::Absent => __('Absent'),
+            self::Late => __('Late'),
+            self::Leave => __('Leave'),
+        };
     }
 
     /** One-letter code for the marking grid and reports. */

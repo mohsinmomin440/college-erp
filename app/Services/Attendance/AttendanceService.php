@@ -21,6 +21,7 @@ use App\Models\Student;
 use App\Models\SubjectAllocation;
 use App\Models\TimetableEntry;
 use App\Models\User;
+use App\Services\Dashboard\DashboardCache;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -43,17 +44,18 @@ final class AttendanceService
      *
      * @return Collection<int, array{entry: TimetableEntry|null, session: AttendanceSession|null, period: Period, label: string}>
      */
-    public function lecturesFor(Faculty $faculty, CarbonInterface $date): Collection
+    public function lecturesFor(Faculty $faculty, CarbonInterface $date, ?bool $blocked = null): Collection
     {
         $sessions = AttendanceSession::query()
             ->with(['allocation.subject:id,code,name', 'division.course:id,code', 'division.semester:id,number', 'batch:id,name', 'period'])
-            ->whereDate('date', $date)
+            ->where('date', $date->toDateString())
             ->where(fn ($q) => $q->where('marked_by', $faculty->id)->orWhereHas('allocation', fn ($a) => $a->where('faculty_id', $faculty->id)))
             ->get();
 
         $rows = new Collection;
+        $isBlocked = $blocked ?? ($this->dayBlocker($date) !== null);
 
-        if ($this->dayBlocker($date) === null) {
+        if (! $isBlocked) {
             TimetableEntry::query()
                 ->with(['allocation.subject:id,code,name', 'division.course:id,code', 'division.semester:id,number', 'batch:id,name', 'period', 'room:id,name'])
                 ->where('faculty_id', $faculty->id)->on($date)->get()
@@ -167,6 +169,19 @@ final class AttendanceService
     }
 
     /**
+     * Save the roll without marking the session as submitted (draft save for API).
+     * If already submitted within the edit window, preserves submitted_at.
+     *
+     * @param  array<int|string, string>  $statuses  student id => AttendanceStatus value
+     *
+     * @throws AttendanceException
+     */
+    public function saveDraft(AttendanceSession $session, array $statuses, User $actor, ?string $topic = null): AttendanceSession
+    {
+        return $this->persistRoll($session, $statuses, $topic, markSubmitted: false);
+    }
+
+    /**
      * Save the roll. Re-submitting updates the same rows (never duplicates).
      *
      * @param  array<int|string, string>  $statuses  student id => AttendanceStatus value (missing students get their default)
@@ -175,7 +190,30 @@ final class AttendanceService
      */
     public function submit(AttendanceSession $session, array $statuses, User $actor, ?string $topic = null): AttendanceSession
     {
-        return DB::transaction(function () use ($session, $statuses, $topic): AttendanceSession {
+        return $this->persistRoll($session, $statuses, $topic, markSubmitted: true);
+    }
+
+    public function sessionState(?AttendanceSession $session): string
+    {
+        if ($session === null) {
+            return 'not_started';
+        }
+
+        if (! $this->isEditable($session)) {
+            return 'locked';
+        }
+
+        return $session->submitted_at !== null ? 'submitted' : 'draft';
+    }
+
+    /**
+     * @param  array<int|string, string>  $statuses
+     *
+     * @throws AttendanceException
+     */
+    private function persistRoll(AttendanceSession $session, array $statuses, ?string $topic, bool $markSubmitted): AttendanceSession
+    {
+        return DB::transaction(function () use ($session, $statuses, $topic, $markSubmitted): AttendanceSession {
             /** @var AttendanceSession $session */
             $session = AttendanceSession::query()->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
 
@@ -199,9 +237,18 @@ final class AttendanceService
                 $rows[] = ['session_id' => $session->id, 'student_id' => $studentId, 'status' => $status->value, 'created_at' => $now, 'updated_at' => $now];
             }
 
-            AttendanceRecord::query()->upsert($rows, ['session_id', 'student_id'], ['status', 'updated_at']);
+            if ($rows !== []) {
+                AttendanceRecord::query()->upsert($rows, ['session_id', 'student_id'], ['status', 'updated_at']);
+            }
 
-            $session->forceFill(['submitted_at' => $session->submitted_at ?? $now, 'topic' => $topic ?? $session->topic])->save();
+            $updates = ['topic' => $topic ?? $session->topic];
+
+            if ($markSubmitted) {
+                $updates['submitted_at'] = $session->submitted_at ?? $now;
+            }
+
+            $session->forceFill($updates)->save();
+            DashboardCache::invalidate('admin', 'hod');
 
             return $session;
         });
@@ -235,6 +282,7 @@ final class AttendanceService
                 'changed_by' => $actor?->id,
             ]);
             $record->forceFill(['status' => $status])->save();
+            DashboardCache::invalidate('admin', 'hod');
 
             return $record;
         });
@@ -260,16 +308,16 @@ final class AttendanceService
     public function dayBlocker(CarbonInterface $date): ?string
     {
         if ($date->copy()->startOfDay()->isAfter(Carbon::today())) {
-            return 'Attendance cannot be marked for a future date.';
+            return __('Attendance cannot be marked for a future date.');
         }
 
         if ($date->isSunday() && ! (bool) setting('attendance.allow_sunday', false)) {
-            return 'Attendance is not taken on Sundays.';
+            return __('Attendance is not taken on Sundays.');
         }
 
-        $holiday = Holiday::query()->whereDate('date', $date)->value('title');
+        $holiday = Holiday::query()->where('date', $date->toDateString())->value('title');
 
-        return $holiday === null ? null : 'It is a holiday ('.$holiday.').';
+        return $holiday === null ? null : __('It is a holiday (:title).', ['title' => $holiday]);
     }
 
     /**
@@ -294,7 +342,7 @@ final class AttendanceService
         return AttendanceSession::query()
             ->where('subject_allocation_id', $allocation->id)->where('division_id', $allocation->division_id)
             ->where('batch_key', $allocation->batch_id ?? 0)
-            ->whereDate('date', $date)->where('period_id', $period->id)
+            ->where('date', $date->toDateString())->where('period_id', $period->id)
             ->first();
     }
 

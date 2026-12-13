@@ -30,13 +30,12 @@ final class MarksVerifiedNotification extends Notification implements ShouldQueu
         $this->sheet->loadMissing(['exam:id,name', 'subject:id,code', 'division:id,name']);
 
         return [
-            'title' => 'Mark sheet verified',
-            'message' => sprintf(
-                '%s (%s) marks for %s were verified.',
-                $this->sheet->subject->code,
-                $this->sheet->division->name,
-                $this->sheet->exam->name,
-            ),
+            'title' => __('Mark sheet verified'),
+            'message' => __(':subject (:division) marks for :exam were verified.', [
+                'subject' => $this->sheet->subject->code,
+                'division' => $this->sheet->division->name,
+                'exam' => $this->sheet->exam->name,
+            ]),
             'url' => route('exams.show', ['exam' => $this->sheet->exam_id, 'tab' => 'mark-sheets']),
         ];
     }

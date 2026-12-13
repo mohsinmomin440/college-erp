@@ -20,11 +20,11 @@ enum FeeStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending',
-            self::Partial => 'Partial',
-            self::Paid => 'Paid',
-            self::Overdue => 'Overdue',
-            self::Cancelled => 'Cancelled',
+            self::Pending => __('Pending'),
+            self::Partial => __('Partial'),
+            self::Paid => __('Paid'),
+            self::Overdue => __('Overdue'),
+            self::Cancelled => __('Cancelled'),
         };
     }
 

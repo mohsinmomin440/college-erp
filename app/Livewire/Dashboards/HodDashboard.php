@@ -33,6 +33,6 @@ final class HodDashboard extends Component
             'charts' => $data['charts'],
             'complianceWatch' => $data['complianceWatch'],
             'notices' => $notices,
-        ])->title('HOD dashboard');
+        ])->title(__('HOD dashboard'));
     }
 }

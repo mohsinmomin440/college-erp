@@ -19,10 +19,10 @@ enum PaymentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Initiated => 'Initiated',
-            self::Captured => 'Captured',
-            self::Failed => 'Failed',
-            self::Refunded => 'Refunded',
+            self::Initiated => __('Initiated'),
+            self::Captured => __('Captured'),
+            self::Failed => __('Failed'),
+            self::Refunded => __('Refunded'),
         };
     }
 

@@ -115,7 +115,7 @@ final class NoticeManage extends BaseDataTable
 
         try {
             $notices->delete($notice, $this->actor());
-            Toast::success('Notice deleted.', $this);
+            Toast::success(__('Notice deleted.'), $this);
         } catch (DomainException $e) {
             Toast::error($e->getMessage(), $this);
         }
@@ -138,21 +138,21 @@ final class NoticeManage extends BaseDataTable
         $dt = (string) config('erp.formats.datetime');
 
         return [
-            Column::make('title', 'Title')->sortable()->searchable(),
-            Column::make('audience_type', 'Audience')->html()->format(fn (Model $m): string => view('partials.badge', [
+            Column::make('title', __('Title'))->sortable()->searchable(),
+            Column::make('audience_type', __('Audience'))->html()->format(fn (Model $m): string => view('partials.badge', [
                 'color' => $n($m)->audience_type->color(),
                 'text' => $n($m)->audience_type->label(),
             ])->render()),
-            Column::make('is_pinned', 'Pinned')->html()->format(fn (Model $m): string => $n($m)->is_pinned
-                ? view('partials.badge', ['color' => 'indigo', 'text' => 'Pinned'])->render()
+            Column::make('is_pinned', __('Pinned'))->html()->format(fn (Model $m): string => $n($m)->is_pinned
+                ? view('partials.badge', ['color' => 'indigo', 'text' => __('Pinned')])->render()
                 : '—'),
-            Column::make('publish_at', 'Publish at')->sortable()->format(fn (Model $m): string => $n($m)->publish_at->format($dt)),
-            Column::make('expires_at', 'Expires at')->format(fn (Model $m): string => $n($m)->expires_at?->format($dt) ?? '—'),
-            Column::make('status', 'Status')->html()->format(fn (Model $m): string => view('partials.badge', [
+            Column::make('publish_at', __('Publish at'))->sortable()->format(fn (Model $m): string => $n($m)->publish_at->translatedFormat($dt)),
+            Column::make('expires_at', __('Expires at'))->format(fn (Model $m): string => $n($m)->expires_at?->translatedFormat($dt) ?? '—'),
+            Column::make('status', __('Status'))->html()->format(fn (Model $m): string => view('partials.badge', [
                 'color' => $n($m)->lifecycleColor(),
                 'text' => $n($m)->lifecycleStatus(),
             ])->render()),
-            Column::make('reads_count', 'Reads')->alignRight(),
+            Column::make('reads_count', __('Reads'))->alignRight(),
             Column::make('actions', '')->html()->alignRight()->format(fn (Model $m): string => view('livewire.notices._manage-actions', ['notice' => $n($m)])->render()),
         ];
     }
@@ -160,10 +160,10 @@ final class NoticeManage extends BaseDataTable
     protected function filters(): array
     {
         return [
-            Filter::make('status', 'Status', [
-                'scheduled' => 'Scheduled',
-                'live' => 'Live',
-                'expired' => 'Expired',
+            Filter::make('status', __('Status'), [
+                'scheduled' => __('Scheduled'),
+                'live' => __('Live'),
+                'expired' => __('Expired'),
             ])->using(function (Builder $q, string $value): void {
                 $now = now();
 
@@ -174,7 +174,7 @@ final class NoticeManage extends BaseDataTable
                     default => null,
                 };
             }),
-            Filter::make('audience_type', 'Audience', AudienceType::options()),
+            Filter::make('audience_type', __('Audience'), AudienceType::options()),
         ];
     }
 
@@ -185,7 +185,7 @@ final class NoticeManage extends BaseDataTable
 
     protected function emptyMessage(): string
     {
-        return 'No notices created yet.';
+        return __('No notices created yet.');
     }
 
     protected function view(): string
@@ -195,7 +195,7 @@ final class NoticeManage extends BaseDataTable
 
     protected function title(): string
     {
-        return 'Manage Notices';
+        return __('Manage Notices');
     }
 
     /** @return array<string, mixed> */

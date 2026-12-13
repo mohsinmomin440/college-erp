@@ -59,6 +59,6 @@ final class StudentAttendance extends Component
                 ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
                 ->orderByDesc('attendance_sessions.date')->orderByDesc('attendance_sessions.period_id')
                 ->select('attendance_records.*')->limit(30)->get(),
-        ])->title('Attendance · '.$student->user->name);
+        ])->title(__('Attendance').' · '.$student->user->name);
     }
 }

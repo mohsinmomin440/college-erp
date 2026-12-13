@@ -20,11 +20,11 @@ enum AudienceType: string
     public function label(): string
     {
         return match ($this) {
-            self::All => 'All users',
-            self::Role => 'Role',
-            self::Department => 'Department',
-            self::Course => 'Course',
-            self::Division => 'Division',
+            self::All => __('All users'),
+            self::Role => __('Role'),
+            self::Department => __('Department'),
+            self::Course => __('Course'),
+            self::Division => __('Division'),
         };
     }
 
