@@ -9,6 +9,7 @@ use App\Models\Division;
 use App\Models\SubjectAllocation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use WeakMap;
 
 /**
  * Academic Setup (roadmap 5.4): Admin/Super Admin manage (academic.manage);
@@ -67,6 +68,20 @@ final class AcademicPolicy
             ? $division->course->department_id
             : $division->course()->value('department_id');
 
-        return in_array((int) $departmentId, TimetablePolicy::hodDepartmentIds($actor), true);
+        return in_array((int) $departmentId, self::hodDepartmentIdsFor($actor), true);
+    }
+
+    /**
+     * HOD department ids, worked out once per User instance so a list page
+     * that checks every row does not query per row.
+     *
+     * @return list<int>
+     */
+    private static function hodDepartmentIdsFor(User $actor): array
+    {
+        /** @var WeakMap<User, list<int>> $cache */
+        static $cache = new WeakMap;
+
+        return $cache[$actor] ??= TimetablePolicy::hodDepartmentIds($actor);
     }
 }

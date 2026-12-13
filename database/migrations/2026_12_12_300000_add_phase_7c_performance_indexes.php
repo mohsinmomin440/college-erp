@@ -52,6 +52,15 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MySQL may have dropped a foreign key's own index once a composite index
+        // led with the same column; put one back so the composite can be dropped.
+        $this->keepForeignKeyIndex('marks', 'mark_sheet_id', 'marks_sheet_status_idx');
+        $this->keepForeignKeyIndex('student_fees', 'academic_year_id', 'sf_year_status_idx');
+        $this->keepForeignKeyIndex('student_enrollments', 'academic_year_id', 'enroll_yr_sem_div_status_idx');
+        $this->keepForeignKeyIndex('attendance_sessions', 'division_id', 'att_sess_div_submitted_date_idx');
+        $this->keepForeignKeyIndex('fee_installments', 'student_fee_id', 'fi_fee_due_status_idx');
+        $this->keepForeignKeyIndex('attendance_records', 'session_id', 'att_rec_session_status_student_idx');
+
         Schema::table('activity_log', function (Blueprint $table): void {
             $table->dropIndex('act_log_event_created_idx');
             $table->dropIndex('act_log_name_created_idx');
@@ -90,5 +99,18 @@ return new class extends Migration
         Schema::table('attendance_records', function (Blueprint $table): void {
             $table->dropIndex('att_rec_session_status_student_idx');
         });
+    }
+
+    private function keepForeignKeyIndex(string $table, string $column, string $composite): void
+    {
+        $isForeignKey = collect(Schema::getForeignKeys($table))
+            ->contains(fn (array $fk): bool => ($fk['columns'][0] ?? null) === $column);
+
+        $hasOtherIndex = collect(Schema::getIndexes($table))
+            ->contains(fn (array $index): bool => $index['name'] !== $composite && ($index['columns'][0] ?? null) === $column);
+
+        if ($isForeignKey && ! $hasOtherIndex) {
+            Schema::table($table, fn (Blueprint $t) => $t->index($column));
+        }
     }
 };

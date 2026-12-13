@@ -82,6 +82,7 @@ final class FeeLedgerService
     public function refresh(StudentFee $fee, ?Carbon $today = null): void
     {
         $today ??= today();
+        $changed = false;
 
         foreach ($fee->installments as $installment) {
             $status = match (true) {
@@ -94,10 +95,15 @@ final class FeeLedgerService
             if ($installment->status !== $status) {
                 $installment->status = $status;
                 $installment->save();
+                $changed = true;
             }
         }
 
         if ($fee->status === FeeStatus::Cancelled) {
+            if ($changed) {
+                DashboardCache::invalidate('admin', 'accountant');
+            }
+
             return;
         }
 
@@ -109,8 +115,16 @@ final class FeeLedgerService
             $fee->paid_paise->isPositive() => FeeStatus::Partial,
             default => FeeStatus::Pending,
         };
-        $fee->save();
-        DashboardCache::invalidate('admin', 'accountant');
+
+        if ($fee->isDirty()) {
+            $fee->save();
+            $changed = true;
+        }
+
+        // Only a real change to statuses or totals makes the cached dashboards stale.
+        if ($changed) {
+            DashboardCache::invalidate('admin', 'accountant');
+        }
     }
 
     /**

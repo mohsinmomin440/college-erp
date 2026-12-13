@@ -49,7 +49,7 @@ final class DivisionIndex extends MasterDataTable
     protected function query(): Builder
     {
         return Division::query()
-            ->with(['course:id,code', 'semester:id,number', 'academicYear:id,name'])
+            ->with(['course:id,code,department_id', 'semester:id,number', 'academicYear:id,name'])
             ->withCount(['batches', 'allocations'])
             ->orderBy('course_id')->orderBy('semester_id');
     }

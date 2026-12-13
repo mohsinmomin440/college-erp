@@ -45,6 +45,7 @@ final class FacultyAttendanceController extends Controller
     public function openLecture(OpenLectureRequest $request, AttendanceService $attendance): JsonResponse
     {
         $faculty = $this->facultyOrFail($request);
+        abort_unless($this->apiUser($request)->can('attendance.mark'), 403);
         $v = $request->validated();
 
         $allocation = SubjectAllocation::query()->findOrFail((int) $v['subject_allocation_id']);

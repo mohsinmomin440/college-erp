@@ -37,6 +37,10 @@ final class AuthController extends Controller
             return ApiResponse::error('API access is not available for this role.', 403);
         }
 
+        if ($user->requiresTwoFactor() && ! $user->hasTwoFactorEnabled()) {
+            return ApiResponse::error('Two-factor authentication must be set up in the web portal before using the API.', 403);
+        }
+
         if ($user->hasTwoFactorEnabled()) {
             $otp = trim((string) ($validated['otp'] ?? ''));
 

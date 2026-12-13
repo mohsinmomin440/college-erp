@@ -43,48 +43,8 @@ final class BackupDatabaseCommand extends Command
             return self::FAILURE;
         }
 
-        try {
-            $result = Process::env(['MYSQL_PWD' => $password])
-                ->timeout(300)
-                ->run([
-                    $binary,
-                    '--single-transaction',
-                    '--quick',
-                    '--host='.$host,
-                    '--port='.$port,
-                    '--user='.$username,
-                    $database,
-                ]);
-        } catch (Throwable $e) {
-            $this->error('Could not execute mysqldump: '.$e->getMessage());
-
-            return self::FAILURE;
-        }
-
-        if (! $result->successful()) {
-            $err = trim($result->errorOutput());
-            $this->error('mysqldump failed'.($err !== '' ? ': '.$err : ' (exit code '.$result->exitCode().').'));
-
-            return self::FAILURE;
-        }
-
-        $sql = $result->output();
-
-        if ($sql === '') {
-            $this->error('mysqldump returned empty output; backup aborted.');
-
-            return self::FAILURE;
-        }
-
-        $compressed = gzencode($sql, 9);
-
-        if ($compressed === false) {
-            $this->error('Failed to compress backup output.');
-
-            return self::FAILURE;
-        }
-
         $disk = Storage::disk('local');
+        $disk->makeDirectory('backups');
         $baseName = $database.'-'.now()->format('Y-m-d_His');
         $path = 'backups/'.$baseName.'.sql.gz';
         $suffix = 1;
@@ -94,12 +54,78 @@ final class BackupDatabaseCommand extends Command
             $path = 'backups/'.$baseName.'-'.$suffix.'.sql.gz';
         }
 
-        $disk->put($path, $compressed);
+        // Stream the dump straight into a gzip file so memory stays flat whatever the database size.
+        $target = $disk->path($path);
+        $partial = $target.'.part';
+        $gz = gzopen($partial, 'wb9');
+
+        if ($gz === false) {
+            $this->error('Could not open the backup file for writing.');
+
+            return self::FAILURE;
+        }
+
+        $bytes = 0;
+
+        try {
+            $result = Process::env(['MYSQL_PWD' => $password])
+                ->timeout(300)
+                ->start([
+                    $binary,
+                    '--single-transaction',
+                    '--quick',
+                    '--host='.$host,
+                    '--port='.$port,
+                    '--user='.$username,
+                    $database,
+                ], function (string $type, string $chunk) use ($gz, &$bytes): void {
+                    if ($type === 'out') {
+                        gzwrite($gz, $chunk);
+                        $bytes += strlen($chunk);
+                    }
+                })
+                ->wait();
+        } catch (Throwable $e) {
+            $this->discard($gz, $partial);
+            $this->error('Could not execute mysqldump: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if (! $result->successful()) {
+            $this->discard($gz, $partial);
+            $err = trim($result->errorOutput());
+            $this->error('mysqldump failed'.($err !== '' ? ': '.$err : ' (exit code '.$result->exitCode().').'));
+
+            return self::FAILURE;
+        }
+
+        if ($bytes === 0) {
+            $this->discard($gz, $partial);
+            $this->error('mysqldump returned empty output; backup aborted.');
+
+            return self::FAILURE;
+        }
+
+        if (! gzclose($gz) || ! rename($partial, $target)) {
+            @unlink($partial);
+            $this->error('Failed to write the compressed backup.');
+
+            return self::FAILURE;
+        }
+
         $pruned = $this->pruneOldBackups($keep);
 
         $this->info("Backup written to {$path}. Pruned {$pruned} old backup(s).");
 
         return self::SUCCESS;
+    }
+
+    /** @param resource $gz */
+    private function discard($gz, string $partial): void
+    {
+        gzclose($gz);
+        @unlink($partial);
     }
 
     private function pruneOldBackups(int $keep): int
