@@ -18,6 +18,11 @@ enum LeaveType: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Medical => __('Medical'),
+            self::Personal => __('Personal'),
+            self::Event => __('Event'),
+            self::Other => __('Other'),
+        };
     }
 }

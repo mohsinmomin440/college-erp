@@ -20,11 +20,11 @@ enum MarkStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
-            self::Submitted => 'Submitted',
-            self::Returned => 'Returned',
-            self::Verified => 'Verified',
-            self::Published => 'Published',
+            self::Draft => __('Draft'),
+            self::Submitted => __('Submitted'),
+            self::Returned => __('Returned'),
+            self::Verified => __('Verified'),
+            self::Published => __('Published'),
         };
     }
 

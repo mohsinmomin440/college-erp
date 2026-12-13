@@ -13,8 +13,8 @@ enum ImportMode: string
     public function label(): string
     {
         return match ($this) {
-            self::AllOrNothing => 'All or nothing (import nothing if any row fails)',
-            self::Partial => 'Partial (import valid rows, report the rest)',
+            self::AllOrNothing => __('All or nothing (import nothing if any row fails)'),
+            self::Partial => __('Partial (import valid rows, report the rest)'),
         };
     }
 }

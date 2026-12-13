@@ -14,9 +14,9 @@ enum HolidayType: string
     public function label(): string
     {
         return match ($this) {
-            self::Public => 'Public holiday',
-            self::College => 'College holiday',
-            self::Vacation => 'Vacation',
+            self::Public => __('Public holiday'),
+            self::College => __('College holiday'),
+            self::Vacation => __('Vacation'),
         };
     }
 

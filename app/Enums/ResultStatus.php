@@ -20,11 +20,11 @@ enum ResultStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pass => 'Pass',
-            self::Fail => 'Fail',
-            self::Atkt => 'ATKT',
-            self::Absent => 'Absent',
-            self::Withheld => 'Withheld',
+            self::Pass => __('Pass'),
+            self::Fail => __('Fail'),
+            self::Atkt => __('ATKT'),
+            self::Absent => __('Absent'),
+            self::Withheld => __('Withheld'),
         };
     }
 

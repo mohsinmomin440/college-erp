@@ -37,7 +37,7 @@ final class Navigation
                 /** @var list<string> $patterns */
                 $patterns = (array) ($item['match'] ?? [$route, $route.'.*']);
                 $items[] = [
-                    'label' => (string) $item['label'],
+                    'label' => __((string) $item['label']),
                     'route' => $route,
                     'icon' => (string) ($item['icon'] ?? 'dot'),
                     'active' => request()->routeIs(...$patterns),
@@ -45,7 +45,8 @@ final class Navigation
             }
 
             if ($items !== []) {
-                $groups[] = ['group' => $group['group'], 'items' => $items];
+                $groupName = $group['group'] !== null ? __($group['group']) : null;
+                $groups[] = ['group' => $groupName, 'items' => $items];
             }
         }
 

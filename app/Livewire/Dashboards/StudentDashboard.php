@@ -29,11 +29,11 @@ final class StudentDashboard extends Component
         $student = $actor->student()->first();
 
         if ($student === null) {
-            return view('livewire.dashboards.student', ['data' => null])->title('Student dashboard');
+            return view('livewire.dashboards.student', ['data' => null])->title(__('Student dashboard'));
         }
 
         return view('livewire.dashboards.student', [
             'data' => $service->forStudent($student, $actor),
-        ])->title('Student dashboard');
+        ])->title(__('Student dashboard'));
     }
 }

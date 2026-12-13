@@ -1,1 +1,1 @@
-<p class="text-xs text-slate-500">At least 10 characters with upper- and lower-case letters, a number and a symbol. You cannot reuse your last {{ config('erp.security.password_history') }} passwords.</p>
+<p class="text-xs text-slate-500">{{ __('At least 10 characters with upper- and lower-case letters, a number and a symbol. You cannot reuse your last :count passwords.', ['count' => config('erp.security.password_history')]) }}</p>

@@ -31,6 +31,6 @@ final class AdminDashboard extends Component
             'kpis' => $data['kpis'],
             'charts' => $data['charts'],
             'notices' => $notices,
-        ])->title('Admin dashboard');
+        ])->title(__('Admin dashboard'));
     }
 }

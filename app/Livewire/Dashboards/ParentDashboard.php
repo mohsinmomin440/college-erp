@@ -55,6 +55,6 @@ final class ParentDashboard extends Component
         return view('livewire.dashboards.parent', [
             'children' => $children,
             'data' => $selected !== null ? $service->forStudent($selected, $actor) : null,
-        ])->title('Parent dashboard');
+        ])->title(__('Parent dashboard'));
     }
 }

@@ -107,7 +107,7 @@ final class CertificateIndex extends Component
         }
 
         $this->dispatch('close-modal', name: self::REQUEST_MODAL);
-        Toast::success('Certificate request submitted.', $this);
+        Toast::success(__('Certificate request submitted.'), $this);
     }
 
     public function startApprove(int $id): void
@@ -149,7 +149,7 @@ final class CertificateIndex extends Component
 
         $this->activeId = null;
         $this->dispatch('close-modal', name: self::APPROVE_MODAL);
-        Toast::success('Certificate request approved.', $this);
+        Toast::success(__('Certificate request approved.'), $this);
     }
 
     public function startReject(int $id): void
@@ -178,7 +178,7 @@ final class CertificateIndex extends Component
 
         $this->activeId = null;
         $this->dispatch('close-modal', name: self::REJECT_MODAL);
-        Toast::success('Certificate request rejected.', $this);
+        Toast::success(__('Certificate request rejected.'), $this);
     }
 
     public function issueCertificate(int $id, CertificateService $certificates): void
@@ -188,7 +188,7 @@ final class CertificateIndex extends Component
 
         try {
             $issued = $certificates->issue($req, $this->actor());
-            Toast::success('Issued '.$issued->certificate_no.'.', $this);
+            Toast::success(__('Issued :no.', ['no' => $issued->certificate_no]), $this);
         } catch (DomainException $e) {
             Toast::error($e->getMessage(), $this);
         }
@@ -201,7 +201,7 @@ final class CertificateIndex extends Component
 
         try {
             $reissued = $certificates->reissue($req, $this->actor());
-            Toast::success('Reissued '.$reissued->certificate_no.' (Copy #'.$reissued->copy_no.').', $this);
+            Toast::success(__('Reissued :no (Copy #:copy).', ['no' => $reissued->certificate_no, 'copy' => $reissued->copy_no]), $this);
         } catch (DomainException $e) {
             Toast::error($e->getMessage(), $this);
         }
@@ -280,6 +280,6 @@ final class CertificateIndex extends Component
             'canRequest' => $canRequest,
             'canApprove' => $canApprove,
             'activeCert' => $activeCert,
-        ])->title('Certificates');
+        ])->title(__('Certificates'));
     }
 }

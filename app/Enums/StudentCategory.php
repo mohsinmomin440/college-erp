@@ -19,6 +19,12 @@ enum StudentCategory: string
 
     public function label(): string
     {
-        return $this === self::General ? 'General' : strtoupper($this->value);
+        return match ($this) {
+            self::General => __('General'),
+            self::Obc => __('OBC'),
+            self::Sc => __('SC'),
+            self::St => __('ST'),
+            self::Ews => __('EWS'),
+        };
     }
 }

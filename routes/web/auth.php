@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Account\LocaleController;
 use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -24,5 +25,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/invite/{user}/{token}', [InviteController::class, 'show'])->whereNumber('user')->name('invite.show');
     Route::post('/invite/{user}/{token}', [InviteController::class, 'store'])->whereNumber('user')->middleware('throttle:10,1')->name('invite.store');
 });
+
+Route::post('/locale', LocaleController::class)->name('locale.switch');
 
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');

@@ -32,24 +32,37 @@ final class LeaveDecidedNotification extends Notification implements ShouldQueue
         $approved = $this->leave->status === LeaveStatus::Approved;
 
         return (new MailMessage)
-            ->subject('Leave '.strtolower($this->leave->status->label()))
+            ->subject($this->title())
             ->line($this->summary())
-            ->when($this->leave->decision_remarks !== null, fn (MailMessage $m) => $m->line('Remarks: '.$this->leave->decision_remarks))
-            ->when($approved, fn (MailMessage $m) => $m->line('Attendance for these days is marked as leave.'))
-            ->action('View attendance', route('attendance.student', $this->leave->student_id));
+            ->when($this->leave->decision_remarks !== null, fn (MailMessage $m) => $m->line(__('Remarks: :remarks', ['remarks' => $this->leave->decision_remarks])))
+            ->when($approved, fn (MailMessage $m) => $m->line(__('Attendance for these days is marked as leave.')))
+            ->action(__('View attendance'), route('attendance.student', $this->leave->student_id));
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        return ['title' => 'Leave '.strtolower($this->leave->status->label()), 'message' => $this->summary(), 'url' => route('leave.index')];
+        return ['title' => $this->title(), 'message' => $this->summary(), 'url' => route('leave.index')];
+    }
+
+    private function title(): string
+    {
+        return match ($this->leave->status) {
+            LeaveStatus::Approved => __('Leave approved'),
+            LeaveStatus::Rejected => __('Leave rejected'),
+            default => __('Leave :status', ['status' => $this->leave->status->label()]),
+        };
     }
 
     private function summary(): string
     {
         $this->leave->loadMissing('student.user:id,name');
 
-        return sprintf('Leave of %s from %s to %s was %s.', $this->leave->student->user->name,
-            $this->leave->from_date->format('d-m-Y'), $this->leave->to_date->format('d-m-Y'), strtolower($this->leave->status->label()));
+        return __('Leave of :name from :from to :to: :status.', [
+            'name' => $this->leave->student->user->name,
+            'from' => $this->leave->from_date->translatedFormat('d-m-Y'),
+            'to' => $this->leave->to_date->translatedFormat('d-m-Y'),
+            'status' => $this->leave->status->label(),
+        ]);
     }
 }

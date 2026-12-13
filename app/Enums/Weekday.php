@@ -21,12 +21,26 @@ enum Weekday: int
 
     public function label(): string
     {
-        return $this->name;
+        return match ($this) {
+            self::Monday => __('Monday'),
+            self::Tuesday => __('Tuesday'),
+            self::Wednesday => __('Wednesday'),
+            self::Thursday => __('Thursday'),
+            self::Friday => __('Friday'),
+            self::Saturday => __('Saturday'),
+        };
     }
 
     public function short(): string
     {
-        return substr($this->name, 0, 3);
+        return match ($this) {
+            self::Monday => __('Mon'),
+            self::Tuesday => __('Tue'),
+            self::Wednesday => __('Wed'),
+            self::Thursday => __('Thu'),
+            self::Friday => __('Fri'),
+            self::Saturday => __('Sat'),
+        };
     }
 
     /** null on Sunday. */

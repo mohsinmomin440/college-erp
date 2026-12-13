@@ -31,7 +31,7 @@ final class NotificationPreferences extends Component
         }
 
         $preferences->updateMailPreferences($this->user(), $clean);
-        Toast::success('Notification preferences saved.', $this);
+        Toast::success(__('Notification preferences saved.'), $this);
     }
 
     private function user(): User
@@ -46,6 +46,6 @@ final class NotificationPreferences extends Component
     {
         return view('livewire.account.notification-preferences', [
             'categories' => NotificationCategory::cases(),
-        ])->title('Notification Preferences');
+        ])->title(__('Notification Preferences'));
     }
 }

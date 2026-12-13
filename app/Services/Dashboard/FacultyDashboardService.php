@@ -140,9 +140,9 @@ final class FacultyDashboardService
         $submissionChart = ($gradedCount + $ungradedInYearCount) > 0
             ? [
                 'type' => 'doughnut',
-                'title' => 'Assignment grading progress',
+                'title' => __('Assignment grading progress'),
                 'legend' => true,
-                'labels' => ['Graded', 'Pending grading'],
+                'labels' => [__('Graded'), __('Pending grading')],
                 'datasets' => [[
                     'data' => [$gradedCount, $ungradedInYearCount],
                     'backgroundColor' => ['#10b981', '#f59e0b'],
@@ -162,11 +162,11 @@ final class FacultyDashboardService
             'charts' => [
                 'attendanceBySubject' => [
                     'type' => 'bar',
-                    'title' => 'Average attendance % by allocated subject',
+                    'title' => __('Average attendance % by allocated subject'),
                     'suggestedMax' => 100,
                     'labels' => $attLabels,
                     'datasets' => [[
-                        'label' => 'Attendance %',
+                        'label' => __('Attendance %'),
                         'data' => $attData,
                         'backgroundColor' => '#4f46e5',
                         'borderRadius' => 6,

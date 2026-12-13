@@ -12,7 +12,10 @@ enum EmploymentStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Active => __('Active'),
+            self::Inactive => __('Inactive'),
+        };
     }
 
     public function color(): string

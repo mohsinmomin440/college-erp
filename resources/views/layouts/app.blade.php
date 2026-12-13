@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
+    <title>{{ $title ? __($title).' · ' : '' }}{{ config('app.name') }}</title>
     <script>if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -32,9 +32,9 @@
 
     <div class="lg:pl-64">
         <header class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
-            <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800" x-on:click="sidebar = true" aria-label="Open menu">☰</button>
-            <div class="flex-1 truncate text-sm text-slate-500">{{ $breadcrumb ?? $title }}</div>
-            <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" x-on:click="dark = !dark" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'">
+            <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800" x-on:click="sidebar = true" aria-label="{{ __('Open menu') }}">☰</button>
+            <div class="flex-1 truncate text-sm text-slate-500">{{ __($breadcrumb ?? $title ?? '') }}</div>
+            <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" x-on:click="dark = !dark" data-light-label="{{ __('Switch to light mode') }}" data-dark-label="{{ __('Switch to dark mode') }}" :aria-label="dark ? $el.dataset.lightLabel : $el.dataset.darkLabel">
                 <span x-show="!dark">☾</span><span x-show="dark" x-cloak>☀</span>
             </button>
             @auth
@@ -46,7 +46,7 @@
         <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             @if ($title || isset($actions))
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-                    @if ($title)<h1 class="text-2xl font-semibold tracking-tight">{{ $title }}</h1>@endif
+                    @if ($title)<h1 class="text-2xl font-semibold tracking-tight">{{ __($title) }}</h1>@endif
                     {{ $actions ?? '' }}
                 </div>
             @endif

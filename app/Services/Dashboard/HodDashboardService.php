@@ -46,7 +46,7 @@ final class HodDashboardService
         $sorted = $deptIds;
         sort($sorted);
 
-        return 'dashboard.hod.v'.DashboardCache::version('hod').'.d'.implode('_', $sorted).'.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.hod.v'.DashboardCache::version('hod').'.d'.implode('_', $sorted).'.y'.$yearId.'.'.today()->toDateString().'.'.app()->getLocale();
     }
 
     /** @return array<string, mixed> */
@@ -184,11 +184,11 @@ final class HodDashboardService
             'charts' => [
                 'attendanceByDivision' => [
                     'type' => 'bar',
-                    'title' => 'Attendance % by division',
+                    'title' => __('Attendance % by division'),
                     'suggestedMax' => 100,
                     'labels' => $divStats['labels'],
                     'datasets' => [[
-                        'label' => 'Attendance %',
+                        'label' => __('Attendance %'),
                         'data' => $divStats['data'],
                         'backgroundColor' => '#4f46e5',
                         'borderRadius' => 6,
@@ -196,10 +196,10 @@ final class HodDashboardService
                 ],
                 'cgpaDistribution' => [
                     'type' => 'bar',
-                    'title' => 'CGPA band distribution',
+                    'title' => __('CGPA band distribution'),
                     'labels' => $cgpaLabels,
                     'datasets' => [[
-                        'label' => 'Students',
+                        'label' => __('Students'),
                         'data' => $cgpaData,
                         'backgroundColor' => '#10b981',
                         'borderRadius' => 6,

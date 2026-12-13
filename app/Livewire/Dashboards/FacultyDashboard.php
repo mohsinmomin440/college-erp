@@ -26,6 +26,6 @@ final class FacultyDashboard extends Component
         $actor = auth()->user();
         $data = $service->forUser($actor);
 
-        return view('livewire.dashboards.faculty', $data)->title('Faculty dashboard');
+        return view('livewire.dashboards.faculty', $data)->title(__('Faculty dashboard'));
     }
 }

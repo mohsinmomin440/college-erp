@@ -10,6 +10,7 @@ use App\Enums\RoleName;
 use App\Enums\UserStatus;
 use App\Models\Concerns\HasAuditTrail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,7 +51,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'email', 'phone', 'login_id', 'password', 'status', 'must_change_password', 'locale'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'invite_token'])]
-class User extends Authenticatable implements VisibleTo
+class User extends Authenticatable implements HasLocalePreference, VisibleTo
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasAuditTrail, HasFactory, HasRoles, Notifiable, SoftDeletes;
@@ -132,6 +133,13 @@ class User extends Authenticatable implements VisibleTo
         }
 
         return $enum?->defaultMailEnabled() ?? true;
+    }
+
+    public function preferredLocale(): string
+    {
+        $supported = array_keys((array) config('erp.supported_locales', ['en' => 'English']));
+
+        return in_array($this->locale, $supported, true) ? $this->locale : (string) config('app.locale', 'en');
     }
 
     /**

@@ -20,11 +20,11 @@ enum PaymentMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Cash => 'Cash',
-            self::Cheque => 'Cheque',
-            self::Dd => 'DD',
-            self::Upi => 'UPI',
-            self::Online => 'Online',
+            self::Cash => __('Cash'),
+            self::Cheque => __('Cheque'),
+            self::Dd => __('DD'),
+            self::Upi => __('UPI'),
+            self::Online => __('Online'),
         };
     }
 

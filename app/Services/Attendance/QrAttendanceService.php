@@ -42,19 +42,19 @@ final class QrAttendanceService
         $parts = explode('.', $token);
 
         if (count($parts) !== 3 || ! ctype_digit($parts[0]) || ! ctype_digit($parts[1])) {
-            throw new AttendanceException('This QR code is not valid.');
+            throw new AttendanceException(__('This QR code is not valid.'));
         }
 
         [$sessionId, $timestamp, $signature] = [(int) $parts[0], (int) $parts[1], $parts[2]];
 
         if (! hash_equals($this->sign($sessionId, $timestamp), $signature)) {
-            throw new AttendanceException('This QR code is not valid.');
+            throw new AttendanceException(__('This QR code is not valid.'));
         }
 
         $age = now()->getTimestamp() - $timestamp;
 
         if ($age < -5 || $age > (int) setting('attendance.qr_token_ttl_seconds', 60)) {
-            throw new AttendanceException('This QR code has expired. Scan the current one on the screen.');
+            throw new AttendanceException(__('This QR code has expired. Scan the current one on the screen.'));
         }
 
         return AttendanceSession::query()->with('period')->findOrFail($sessionId);
@@ -66,16 +66,16 @@ final class QrAttendanceService
         $session = $this->verify($token);
 
         if (! $this->attendance->isEditable($session)) {
-            throw new AttendanceException('Attendance for this lecture is closed.');
+            throw new AttendanceException(__('Attendance for this lecture is closed.'));
         }
 
         if (! $this->withinLecture($session)) {
-            throw new AttendanceException('QR attendance is only accepted during the lecture.');
+            throw new AttendanceException(__('QR attendance is only accepted during the lecture.'));
         }
 
         if (! in_array($student->status, [StudentStatus::Active, StudentStatus::Detained], true)
             || ! $this->attendance->roster($session)->contains('id', $student->id)) {
-            throw new AttendanceException('You are not on the class list of this lecture.');
+            throw new AttendanceException(__('You are not on the class list of this lecture.'));
         }
 
         return DB::transaction(function () use ($session, $student): AttendanceRecord {

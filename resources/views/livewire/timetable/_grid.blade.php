@@ -1,10 +1,10 @@
 {{-- Weekly grid. $periods, $days, $cells ("day-period" => entries), $editable (bool), $showDivision (bool) --}}
 <div class="overflow-x-auto rounded-xl ring-1 ring-slate-200 dark:ring-slate-800">
     <table class="min-w-full border-collapse text-xs">
-        <caption class="sr-only">Weekly timetable</caption>
+        <caption class="sr-only">{{ __('Weekly timetable') }}</caption>
         <thead class="bg-slate-50 dark:bg-slate-800/50">
             <tr>
-                <th scope="col" class="w-24 px-3 py-2 text-left font-semibold">Period</th>
+                <th scope="col" class="w-24 px-3 py-2 text-left font-semibold">{{ __('Period') }}</th>
                 @foreach ($days as $day)
                     <th scope="col" class="px-3 py-2 text-left font-semibold"><span class="hidden sm:inline">{{ $day->label() }}</span><span class="sm:hidden">{{ $day->short() }}</span></th>
                 @endforeach
@@ -17,7 +17,7 @@
                         {{ $period->name }}<br><span class="font-normal text-slate-500">{{ $period->timeRange() }}</span>
                     </th>
                     @if ($period->is_break)
-                        <td colspan="{{ count($days) }}" class="bg-slate-50 px-3 py-2 text-center text-slate-400 dark:bg-slate-800/40">Break</td>
+                        <td colspan="{{ count($days) }}" class="bg-slate-50 px-3 py-2 text-center text-slate-400 dark:bg-slate-800/40">{{ __('Break') }}</td>
                     @else
                         @foreach ($days as $day)
                             @php($entries = $cells[$day->value.'-'.$period->id] ?? [])
@@ -34,11 +34,11 @@
                                             @if ($showDivision)<span class="block text-slate-600 dark:text-slate-300">{{ $entry->division->label() }}</span>@endif
                                             <span class="block text-slate-600 dark:text-slate-300">{{ $entry->faculty->user->name }}</span>
                                             @if ($entry->room)<span class="block text-slate-500">{{ $entry->room->name }}</span>@endif
-                                            @if ($entry->effective_to)<span class="block text-[10px] text-amber-700">till {{ $entry->effective_to->format('d-m') }}</span>@endif
+                                            @if ($entry->effective_to)<span class="block text-[10px] text-amber-700">{{ __('till :date', ['date' => $entry->effective_to->translatedFormat('d-m')]) }}</span>@endif
                                         @if ($editable)</button>@else</div>@endif
                                     @endforeach
                                     @if ($editable)
-                                        <button type="button" wire:click="openCell({{ $day->value }}, {{ $period->id }})" aria-label="Add lecture on {{ $day->label() }}, {{ $period->name }}"
+                                        <button type="button" wire:click="openCell({{ $day->value }}, {{ $period->id }})" aria-label="{{ __('Add lecture on :day, :period', ['day' => $day->label(), 'period' => $period->name]) }}"
                                                 class="block w-full rounded-lg border border-dashed border-slate-300 px-2 py-1 text-slate-400 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700">+</button>
                                     @endif
                                 </div>

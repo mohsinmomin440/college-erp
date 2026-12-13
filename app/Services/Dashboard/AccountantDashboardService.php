@@ -34,7 +34,7 @@ final class AccountantDashboardService
 
     public static function cacheKey(int $yearId): string
     {
-        return 'dashboard.accountant.v'.DashboardCache::version('accountant').'.y'.$yearId.'.'.today()->toDateString();
+        return 'dashboard.accountant.v'.DashboardCache::version('accountant').'.y'.$yearId.'.'.today()->toDateString().'.'.app()->getLocale();
     }
 
     /** @return array<string, mixed> */
@@ -98,7 +98,7 @@ final class AccountantDashboardService
                 'enrollment_no' => $p->student->enrollment_no,
                 'mode_label' => $p->mode->label(),
                 'amount_formatted' => $p->amount_paise->format(),
-                'paid_at' => $p->paid_at?->format((string) config('erp.formats.datetime')) ?? '—',
+                'paid_at' => $p->paid_at?->translatedFormat((string) config('erp.formats.datetime')) ?? '—',
             ])
             ->all();
 
@@ -139,11 +139,11 @@ final class AccountantDashboardService
 
         return [
             'type' => 'doughnut',
-            'title' => 'Month collection by payment mode',
+            'title' => __('Month collection by payment mode'),
             'legend' => true,
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Collected (₹)',
+                'label' => __('Collected (₹)'),
                 'data' => $data,
                 'backgroundColor' => array_slice($colors, 0, max(1, count($data))),
             ]],
@@ -176,16 +176,16 @@ final class AccountantDashboardService
             /** @var Carbon $month */
             $month = today()->subMonths($i)->startOfMonth();
             $key = $month->format('Y-m');
-            $labels[] = $month->format('M Y');
+            $labels[] = $month->translatedFormat('M Y');
             $data[] = $byMonth[$key] ?? 0.0;
         }
 
         return [
             'type' => 'bar',
-            'title' => 'Monthly net fee collection (₹)',
+            'title' => __('Monthly net fee collection (₹)'),
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Net Collected (₹)',
+                'label' => __('Net Collected (₹)'),
                 'data' => $data,
                 'backgroundColor' => '#10b981',
                 'borderRadius' => 6,

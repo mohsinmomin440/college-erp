@@ -40,7 +40,7 @@ final class Notifications extends Component
     public function markAllRead(): void
     {
         $this->user()->unreadNotifications()->update(['read_at' => now()]);
-        Toast::success('All notifications marked as read.', $this);
+        Toast::success(__('All notifications marked as read.'), $this);
     }
 
     private function user(): User
@@ -64,6 +64,6 @@ final class Notifications extends Component
         return view('livewire.account.notifications', [
             'notifications' => $query->paginate(20),
             'unread' => $user->unreadNotifications()->count(),
-        ])->title('Notifications');
+        ])->title(__('Notifications'));
     }
 }

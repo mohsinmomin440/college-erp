@@ -14,7 +14,12 @@ enum RoomType: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Classroom => __('Classroom'),
+            self::Lab => __('Lab'),
+            self::Hall => __('Hall'),
+            self::Other => __('Other'),
+        };
     }
 
     public function color(): string

@@ -13,7 +13,11 @@ enum StaffType: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Faculty => __('Faculty'),
+            self::Accountant => __('Accountant'),
+            self::Admin => __('Admin'),
+        };
     }
 
     public function role(): RoleName

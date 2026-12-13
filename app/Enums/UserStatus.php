@@ -13,7 +13,12 @@ enum UserStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Invited => __('Invited'),
+            self::Active => __('Active'),
+            self::Inactive => __('Inactive'),
+            self::Suspended => __('Suspended'),
+        };
     }
 
     /** Badge colour (x-ui.badge). */

@@ -19,10 +19,10 @@ enum ExamType: string
     public function label(): string
     {
         return match ($this) {
-            self::Internal => 'Internal',
-            self::External => 'External',
-            self::Practical => 'Practical',
-            self::Supplementary => 'Supplementary',
+            self::Internal => __('Internal'),
+            self::External => __('External'),
+            self::Practical => __('Practical'),
+            self::Supplementary => __('Supplementary'),
         };
     }
 

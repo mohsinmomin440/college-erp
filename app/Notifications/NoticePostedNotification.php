@@ -35,9 +35,9 @@ final class NoticePostedNotification extends Notification implements ShouldQueue
         $excerpt = Str::limit(trim(strip_tags($this->notice->bodyHtml())), 240);
 
         return (new MailMessage)
-            ->subject('Notice: '.$this->notice->title)
+            ->subject(__('Notice: :title', ['title' => $this->notice->title]))
             ->line($excerpt !== '' ? $excerpt : $this->notice->title)
-            ->action('Read notice', route('notices.show', $this->notice));
+            ->action(__('Read notice'), route('notices.show', $this->notice));
     }
 
     /** @return array<string, mixed> */

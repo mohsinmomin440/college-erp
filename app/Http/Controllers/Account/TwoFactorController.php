@@ -51,7 +51,7 @@ final class TwoFactorController extends Controller
         $codes = $twoFactor->enable($user, $secret, (string) $request->validated('code'));
         $request->session()->forget(self::SECRET_KEY);
 
-        Toast::success('Two-factor authentication is on.');
+        Toast::success(__('Two-factor authentication is on.'));
 
         return redirect()->route('account.two-factor.show')->with('recovery_codes', $codes);
     }
@@ -62,7 +62,7 @@ final class TwoFactorController extends Controller
         $user = $request->user();
         $twoFactor->disable($user);
 
-        Toast::success('Two-factor authentication is off.');
+        Toast::success(__('Two-factor authentication is off.'));
 
         return redirect()->route('account.two-factor.show');
     }

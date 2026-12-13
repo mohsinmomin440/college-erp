@@ -42,7 +42,7 @@ final class StudentShow extends Component
         $this->authorize('update', $student);
         $this->validate(['division_id' => ['required', 'integer', Rule::exists('divisions', 'id')]]);
 
-        $this->run(fn () => $students->moveToDivision($student, Division::query()->findOrFail((int) $this->division_id)), 'Division changed.');
+        $this->run(fn () => $students->moveToDivision($student, Division::query()->findOrFail((int) $this->division_id)), __('Division changed.'));
     }
 
     public function changeStatus(string $status, StudentService $students): void
@@ -52,7 +52,7 @@ final class StudentShow extends Component
         $target = StudentStatus::tryFrom($status);
         abort_if($target === null, 404);
 
-        $this->run(fn () => $students->changeStatus($student, $target, $this->actor()), $target === StudentStatus::Dropped ? 'Student marked as dropped; the account is deactivated.' : 'Student re-admitted.');
+        $this->run(fn () => $students->changeStatus($student, $target, $this->actor()), $target === StudentStatus::Dropped ? __('Student marked as dropped; the account is deactivated.') : __('Student re-admitted.'));
     }
 
     public function resendInvite(AccountService $accounts): void
@@ -60,7 +60,7 @@ final class StudentShow extends Component
         $student = $this->student();
         $this->authorize('update', $student);
 
-        $this->run(fn () => $accounts->resendInvite($student->user, $this->actor()), 'Invitation sent again.');
+        $this->run(fn () => $accounts->resendInvite($student->user, $this->actor()), __('Invitation sent again.'));
     }
 
     private function run(callable $action, string $success): void

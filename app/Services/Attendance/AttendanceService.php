@@ -308,16 +308,16 @@ final class AttendanceService
     public function dayBlocker(CarbonInterface $date): ?string
     {
         if ($date->copy()->startOfDay()->isAfter(Carbon::today())) {
-            return 'Attendance cannot be marked for a future date.';
+            return __('Attendance cannot be marked for a future date.');
         }
 
         if ($date->isSunday() && ! (bool) setting('attendance.allow_sunday', false)) {
-            return 'Attendance is not taken on Sundays.';
+            return __('Attendance is not taken on Sundays.');
         }
 
         $holiday = Holiday::query()->where('date', $date->toDateString())->value('title');
 
-        return $holiday === null ? null : 'It is a holiday ('.$holiday.').';
+        return $holiday === null ? null : __('It is a holiday (:title).', ['title' => $holiday]);
     }
 
     /**

@@ -46,7 +46,7 @@ final class LoginService
             RateLimiter::hit($key, 60);
             $this->audit->failedLogin($user, $user->login_id, $ip);
 
-            throw ValidationException::withMessages(['code' => 'The authentication code is invalid.']);
+            throw ValidationException::withMessages(['code' => __('The authentication code is invalid.')]);
         }
 
         RateLimiter::clear($key);

@@ -75,6 +75,11 @@ return [
 
     'timezone' => 'Asia/Kolkata',
 
+    'supported_locales' => [
+        'en' => 'English',
+        'gu' => 'ગુજરાતી',
+    ],
+
     'formats' => [
         'date' => 'd-m-Y',
         'datetime' => 'd-m-Y h:i A',

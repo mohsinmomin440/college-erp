@@ -39,7 +39,7 @@ final class InviteController extends Controller
             return $this->invalid();
         }
 
-        Toast::success('Your password is set. You can now log in.');
+        Toast::success(__('Your password is set. You can now log in.'));
 
         return redirect()->route('login');
     }

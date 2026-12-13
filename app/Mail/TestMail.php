@@ -25,7 +25,7 @@ final class TestMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '['.$this->collegeName.'] Test email configuration',
+            subject: __('[:college] Test email configuration', ['college' => $this->collegeName]),
         );
     }
 

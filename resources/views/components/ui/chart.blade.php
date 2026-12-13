@@ -11,10 +11,10 @@
 
 @if ($hasData)
     <div class="relative {{ $height }}" wire:key="chart-{{ md5($json) }}">
-        <canvas data-chart="{{ $json }}" aria-label="{{ $chart['title'] ?? 'Chart' }}"></canvas>
+        <canvas data-chart="{{ $json }}" aria-label="{{ $chart['title'] ?? __('Chart') }}"></canvas>
     </div>
 @else
     <div class="flex {{ $height }} items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-400 dark:border-slate-800">
-        {{ $emptyText }}
+        {{ $emptyText === 'No chart data available yet.' ? __('No chart data available yet.') : $emptyText }}
     </div>
 @endif

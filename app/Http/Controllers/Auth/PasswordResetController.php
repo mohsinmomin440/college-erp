@@ -27,7 +27,7 @@ final class PasswordResetController extends Controller
         $resets->sendLink((string) $request->validated('email'));
 
         // Same answer whether or not the account exists.
-        return back()->with('status', self::SENT_MESSAGE);
+        return back()->with('status', __('If an active account uses this email, a password reset link has been sent to it.'));
     }
 
     public function edit(Request $request, string $token): View
@@ -40,7 +40,7 @@ final class PasswordResetController extends Controller
         $data = $request->validated();
         $resets->reset((string) $data['email'], (string) $data['token'], (string) $data['password']);
 
-        Toast::success('Your password has been reset. Please log in.');
+        Toast::success(__('Your password has been reset. Please log in.'));
 
         return redirect()->route('login');
     }

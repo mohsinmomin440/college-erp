@@ -43,11 +43,11 @@ final class LeaveService
         $backdate = (int) setting('leave.backdate_days', 7);
 
         if ($from->gt($to)) {
-            throw new AttendanceException('The leave cannot end before it starts.');
+            throw new AttendanceException(__('The leave cannot end before it starts.'));
         }
 
         if ($from->lt(today()->subDays($backdate))) {
-            throw new AttendanceException('Leave can be applied for at most '.$backdate.' days back.');
+            throw new AttendanceException(__('Leave can be applied for at most :days days back.', ['days' => $backdate]));
         }
 
         $stored = null;
@@ -60,7 +60,7 @@ final class LeaveService
                     ->whereDate('from_date', '<=', $to)->whereDate('to_date', '>=', $from)->exists();
 
                 if ($overlap) {
-                    throw new AttendanceException('You already have a pending or approved leave covering some of these dates.');
+                    throw new AttendanceException(__('You already have a pending or approved leave covering some of these dates.'));
                 }
 
                 $leave = LeaveRequest::query()->create([

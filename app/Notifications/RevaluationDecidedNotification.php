@@ -31,17 +31,17 @@ final class RevaluationDecidedNotification extends Notification implements Shoul
         $this->revaluation->loadMissing(['subject:id,code,name', 'exam:id,name']);
 
         return (new MailMessage)
-            ->subject('Revaluation '.$this->revaluation->status->label().' — '.$this->revaluation->subject->code)
+            ->subject(__('Revaluation :status — :code', ['status' => $this->revaluation->status->label(), 'code' => $this->revaluation->subject->code]))
             ->line($this->message())
-            ->when($this->revaluation->remarks !== null, fn (MailMessage $m) => $m->line('Remarks: '.$this->revaluation->remarks))
-            ->action('View results', route('results.me'));
+            ->when($this->revaluation->remarks !== null, fn (MailMessage $m) => $m->line(__('Remarks: :remarks', ['remarks' => $this->revaluation->remarks])))
+            ->action(__('View results'), route('results.me'));
     }
 
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => 'Revaluation '.$this->revaluation->status->label(),
+            'title' => __('Revaluation :status', ['status' => $this->revaluation->status->label()]),
             'message' => $this->message(),
             'url' => route('results.me'),
         ];
@@ -51,11 +51,10 @@ final class RevaluationDecidedNotification extends Notification implements Shoul
     {
         $this->revaluation->loadMissing(['subject:id,code,name', 'exam:id,name']);
 
-        return sprintf(
-            'Your revaluation request for %s (%s) is %s.',
-            $this->revaluation->subject->label(),
-            $this->revaluation->exam->name,
-            strtolower($this->revaluation->status->label()),
-        );
+        return __('Your revaluation request for :subject (:exam): :status.', [
+            'subject' => $this->revaluation->subject->label(),
+            'exam' => $this->revaluation->exam->name,
+            'status' => $this->revaluation->status->label(),
+        ]);
     }
 }

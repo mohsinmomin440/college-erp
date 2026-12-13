@@ -17,6 +17,11 @@ enum GuardianRelation: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Father => __('Father'),
+            self::Mother => __('Mother'),
+            self::Guardian => __('Guardian'),
+            self::Other => __('Other'),
+        };
     }
 }
