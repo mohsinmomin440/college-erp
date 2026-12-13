@@ -46,7 +46,7 @@
 Checkout → PHP 8.3 + extensions → composer install (cache) → copy `.env.ci` → MySQL service → `php artisan key:generate && migrate --seed` → `composer lint -- --test` → `composer analyse` → `php artisan test --coverage --min=80` → `composer audit` → (optional) build assets.
 
 ### 11.5 Manual QA checklist before submission
-Run through each role's full journey on a fresh `migrate:fresh --seed`; test on mobile width; test with 500+ students for performance; try every form with empty, huge, and malicious input; verify every PDF opens and QR verifies; verify emails (use Mailpit) and queue worker running.
+- [x] Verified in [docs/QA_REPORT.md](../QA_REPORT.md) (2026-12-13): full role-wise journey on fresh `migrate:fresh --seed`, responsive layout check, 520-student performance benchmark (`PerformanceDataSeeder` / `PerformanceAuditTest`), form validation & XSS/IDOR boundary checks, PDF & HMAC QR verification tests, queued mails/jobs telemetry & `/system/health`, and live REST API + Gujarati locale smoke verification.
 
 ---
 
