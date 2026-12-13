@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\RoleName;
+use App\Models\Division;
 use App\Models\SubjectAllocation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -49,5 +51,22 @@ final class AcademicPolicy
     public function delete(User $actor, Model $record): bool
     {
         return $this->manage($actor);
+    }
+
+    public function assignBatches(User $actor, Division $division): bool
+    {
+        if ($this->manage($actor)) {
+            return true;
+        }
+
+        if (! $actor->can('academic.view') || ! $actor->hasRole(RoleName::Hod->value)) {
+            return false;
+        }
+
+        $departmentId = $division->relationLoaded('course')
+            ? $division->course->department_id
+            : $division->course()->value('department_id');
+
+        return in_array((int) $departmentId, TimetablePolicy::hodDepartmentIds($actor), true);
     }
 }

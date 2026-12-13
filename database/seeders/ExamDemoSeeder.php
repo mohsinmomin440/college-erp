@@ -27,6 +27,7 @@ use App\Services\Exams\ExamService;
 use App\Services\Exams\HallTicketService;
 use App\Services\Exams\MarksService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 /**
@@ -129,19 +130,40 @@ class ExamDemoSeeder extends Seeder
             ->get();
 
         Event::fakeFor(function () use ($sheets, $marks, $faculty, $hod, $spread, $exams, $exam, $admin, $compute, $publish): void {
+            $now = now()->toDateTimeString();
+
             foreach ($sheets as $sheet) {
                 $roster = $marks->roster($sheet)->values();
+                $rows = [];
 
                 foreach ($roster as $idx => $student) {
                     [$baseInt, $baseExt] = $spread[$idx % count($spread)];
 
                     $isPractical = $sheet->subject->code === 'BCA-105';
                     $internal = $isPractical ? min($sheet->subject->internal_max, $baseInt + 14) : min($sheet->subject->internal_max, $baseInt);
-                    $isAbsent = $sheet->subject->code === 'BCA-102' && $idx === 2;
-                    $external = $isAbsent ? null : ($isPractical ? min($sheet->subject->external_max, 36) : ($sheet->subject->code === 'BCA-101' && $idx === 1 ? 16 : min($sheet->subject->external_max, $baseExt)));
+                    $isAbsent = $sheet->subject->code === 'BCA-102' && ($idx === 2 || $idx === 14);
+                    $external = $isAbsent ? null : ($isPractical ? min($sheet->subject->external_max, 36) : ($sheet->subject->code === 'BCA-101' && ($idx === 1 || $idx === 11) ? 16 : min($sheet->subject->external_max, $baseExt)));
 
-                    $marks->saveRow($sheet, $student->id, (string) $internal, $external !== null ? (string) $external : null, $isAbsent, $faculty);
+                    $rows[] = [
+                        'mark_sheet_id' => $sheet->id,
+                        'exam_id' => $sheet->exam_id,
+                        'subject_id' => $sheet->subject_id,
+                        'student_id' => $student->id,
+                        'internal_marks' => number_format((float) $internal, 2, '.', ''),
+                        'external_marks' => $external !== null ? number_format((float) $external, 2, '.', '') : null,
+                        'is_absent' => $isAbsent ? 1 : 0,
+                        'status' => $sheet->status->value,
+                        'entered_by' => $faculty->id,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
                 }
+
+                DB::table('marks')->upsert(
+                    $rows,
+                    ['exam_id', 'subject_id', 'student_id'],
+                    ['mark_sheet_id', 'internal_marks', 'external_marks', 'is_absent', 'status', 'entered_by', 'updated_at'],
+                );
 
                 $marks->submit($sheet, $faculty);
                 $marks->verify($sheet, $hod);

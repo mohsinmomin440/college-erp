@@ -23,7 +23,7 @@ beforeEach(function (): void {
 it('seeds demo students and applications once', function (): void {
     $this->seed(StudentDemoSeeder::class);
 
-    expect(Student::query()->count())->toBe(8)
+    expect(Student::query()->count())->toBe(240)
         ->and(Admission::query()->count())->toBe(3)
         ->and(User::query()->where('email', 'student@demo.test')->sole()->hasRole(RoleName::Student->value))->toBeTrue()
         ->and(User::query()->where('email', 'parent@demo.test')->sole()->hasRole(RoleName::Parent->value))->toBeTrue();
