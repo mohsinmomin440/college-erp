@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: college-erp
+    runtime: docker
+    dockerfilePath: ./docker/render/Dockerfile
+    branch: phase-7-release
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: College ERP
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        value: college_erp
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: SESSION_DRIVER
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_USERNAME
+        value: mominmohsinali3245@gmail.com
+      - key: MAIL_FROM_ADDRESS
+        value: mominmohsinali3245@gmail.com
+      - key: ADMIN_NAME
+        value: Super Admin
+      - key: ADMIN_EMAIL
+        value: mominmohsinali3245@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_SEED_IF_EMPTY
+        value: "false"

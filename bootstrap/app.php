@@ -39,6 +39,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'active' => EnsureActiveUser::class,
             'password.changed' => EnsurePasswordChanged::class,

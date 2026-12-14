@@ -142,4 +142,5 @@ npm run build
 - [docs/SECURITY.md](file:///d:/BCA/SEM-6/ERP/docs/SECURITY.md) — Phase 7B security hardening controls & audit report
 - [docs/PERFORMANCE.md](file:///d:/BCA/SEM-6/ERP/docs/PERFORMANCE.md) — Phase 7C MySQL benchmark, indexing & caching report
 - [docs/QA_REPORT.md](file:///d:/BCA/SEM-6/ERP/docs/QA_REPORT.md) — Phase 7F verification checklist & QA summary
+- [docs/DEPLOYMENT.md](file:///d:/BCA/SEM-6/ERP/docs/DEPLOYMENT.md) — Production deployment guide (Oracle Cloud Always Free ARM VPS, Docker + Caddy HTTPS)
 - [docs/DECISIONS.md](file:///d:/BCA/SEM-6/ERP/docs/DECISIONS.md) — Architecture and scope decisions log

@@ -1,0 +1,8 @@
+{
+    email {$ACME_EMAIL:mominmohsinali3245@gmail.com}
+}
+
+{$SITE_ADDRESS::80} {
+    encode zstd gzip
+    reverse_proxy nginx:80
+}
